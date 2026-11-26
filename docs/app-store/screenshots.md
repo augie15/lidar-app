@@ -42,6 +42,13 @@ of Release). The sample data is two room scans in the scanner's own format: real
 | `02-room-summary.jpg` | 3 | Square footage in seconds |
 | `03-whole-floor.jpg` | 5 | Merge a whole floor |
 | `04-insights-export.jpg` | 8 | Export to USDZ, OBJ, STL and PLY |
+| `05-3d-photo.jpg` (1.1) | 3D photo card | Turn a scan into a 3D photo |
+
+`05-3d-photo.jpg` shows the 3D photo option (Quick or Detailed, "Make 3D photo") on a scan, not a rendered splat:
+launch with `-TildaSplatCardState idle` on top of the sample library. On App Store Connect it is second, after the
+home screen. App Store Connect now requires the 6.3" slot (1206 x 2622, iPhone with Dynamic Island, medium display);
+the 1320 x 2868 originals go in the optional large-display slot, so upload a 1206 x 2622 copy to the medium slot
+(`sips -z 2622 1206`).
 
 Still needed from the phone (the Simulator cannot scan, and its Apple Intelligence runtime fails on Ask):
 2 (live room scan), 4 (photo tour, needs real photos), 6 (photoreal object), 7 (mesh or point cloud), and the
