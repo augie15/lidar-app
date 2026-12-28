@@ -130,12 +130,14 @@ struct SummaryPlan: View {
     @Environment(\.summaryPalette) private var p
 
     private var fixtureKinds: [Fixture.Kind] { Fixture.Kind.allCases.filter { kind in fixtures.contains { $0.kind == kind } } }
+    private var hasUnfinished: Bool { !(plan.unfinishedWalls ?? []).isEmpty }
     private var accessibilitySummary: String {
         var s = "Floor plan with \(plan.walls.count) walls, \(plan.doors.count) doors and \(plan.windows.count) windows"
         let parts = fixtureKinds.map { kind in
             let n = fixtures.filter { $0.kind == kind }.count
             return "\(n) \(n == 1 ? kind.sentenceTitle : kind.sentencePluralTitle)"
         }
+        if let n = plan.unfinishedWalls?.count, n > 0 { s += ". \(n) of the walls \(n == 1 ? "is" : "are") unfinished" }
         if !parts.isEmpty { s += ". Marked: " + parts.joined(separator: ", ") }
         return s
     }
@@ -157,6 +159,7 @@ struct SummaryPlan: View {
                 legend(p.accent, "Door")
                 legend(p.accentText, "Window")
                 legend(p.muted, "Opening")
+                if hasUnfinished { legend(p.secondary, "Unfinished wall") }
                 ForEach(fixtureKinds, id: \.self) { FixtureLegendItem(kind: $0, light: p.isLight) }
             }
             .font(.caption)
@@ -204,6 +207,7 @@ struct SummaryPlan: View {
             ctx.stroke(line(s), with: .color(p.card), style: StrokeStyle(lineWidth: 5, lineCap: .butt))
             ctx.stroke(line(s), with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: dash.isEmpty ? .round : .butt, dash: dash))
         }
+        for w in plan.unfinishedWalls ?? [] { gap(w.segment, p.secondary, 3.5, dash: [2.5, 3]) }
         for s in plan.openings { gap(s, p.muted, 1.5, dash: [3, 3]) }
         for s in plan.windows { gap(s, p.accentText, 2) }
         for s in plan.doors { gap(s, p.accent, 3.5) }

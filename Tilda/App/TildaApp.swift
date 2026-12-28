@@ -27,6 +27,11 @@ struct TildaApp: App {
             NSLog("%@", splatFailures.isEmpty ? "Splat self-check: all passed" : "Splat self-check FAILED: \(splatFailures)")
             let viewFailures = SplatViewPlanner.selfCheck() + FixtureDetectorStorage.selfCheck()
             NSLog("%@", viewFailures.isEmpty ? "Splat view self-check: all passed" : "Splat view self-check FAILED: \(viewFailures)")
+            // Simulates whole scans, so it is slow in a debug build: keep it off the main thread.
+            Task.detached(priority: .utility) {
+                let wallFailures = UnfinishedWallDetector.selfCheck()
+                NSLog("%@", wallFailures.isEmpty ? "Unfinished wall self-check: all passed" : "Unfinished wall self-check FAILED: \(wallFailures)")
+            }
             Task {
                 let renderFailures = await SplatViewRenderer.renderSelfCheck()
                 NSLog("%@", renderFailures.isEmpty ? "Splat view render self-check: all passed" : "Splat view render self-check FAILED: \(renderFailures)")

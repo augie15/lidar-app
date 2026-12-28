@@ -23,10 +23,19 @@ struct FloorPlan: Codable, Sendable {
     var windows: [Segment] = []
     var openings: [Segment] = []
     var objects: [Box] = []
+    /// Framed walls without a finish that RoomPlan missed. They are also in `walls`, so everything that needs a wall
+    /// (measuring, the walkthrough) has them. Nil for older scans.
+    var unfinishedWalls: [UnfinishedWall]?
     /// Floor height in world Y, so a walkthrough camera can sit at eye level above it.
     var floorY: Float = 0
 
     static let fileName = "floorplan.json"
+
+    mutating func add(unfinished found: [UnfinishedWall]) {
+        guard !found.isEmpty else { return }
+        walls += found.map(\.segment)
+        unfinishedWalls = (unfinishedWalls ?? []) + found
+    }
 
     func write(to url: URL) throws {
         try JSONEncoder().encode(self).write(to: url)

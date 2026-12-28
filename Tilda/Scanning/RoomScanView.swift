@@ -160,10 +160,12 @@ struct RoomScanView: View {
     private func save(rooms: [CapturedRoom], strategy: RoomExporter.Strategy) {
         controller.phase = .processing
         let recorder = controller.recorder
+        let wallCapture = controller.wallCapture
         let isFloor = controller.isMulti && rooms.count > 1
         Task {
             do {
-                let built = try await RoomExporter.prepare(rooms: rooms, strategy: strategy, recorder: recorder)
+                let built = try await RoomExporter.prepare(rooms: rooms, strategy: strategy, recorder: recorder,
+                                                           wallCapture: wallCapture)
                 try store.importModel(at: built.model, kind: .room, mode: isFloor ? "floor" : "room",
                                       attachments: built.attachments)
                 controller.recorderConsumed()

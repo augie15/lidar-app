@@ -100,6 +100,11 @@ struct FloorPlanCanvas: View {
 
         let wallStyle = StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round)
         for s in plan.walls { ctx.stroke(line(s), with: .color(Theme.textSecondary), style: wallStyle) }
+        // Unfinished walls: broken up, like a row of studs.
+        for s in (plan.unfinishedWalls ?? []).map(\.segment) {
+            ctx.stroke(line(s), with: .color(Theme.background), style: StrokeStyle(lineWidth: 6, lineCap: .butt))
+            ctx.stroke(line(s), with: .color(Theme.textSecondary), style: StrokeStyle(lineWidth: 5, dash: [3, 4]))
+        }
         // Openings: dashed gap markers. Windows: thin light line over the wall. Doors: accent.
         for s in plan.openings {
             ctx.stroke(line(s), with: .color(Theme.background), style: StrokeStyle(lineWidth: 6, lineCap: .butt))

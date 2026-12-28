@@ -63,7 +63,10 @@ struct WallLengthsTool: Tool {
     func call(arguments: Arguments) async throws -> String {
         guard let plan = measurements.floorPlan, !plan.walls.isEmpty else { return "This scan has no floor plan." }
         func len(_ s: FloorPlan.Segment) -> Double { Double(simd_distance(s.start, s.end)) }
-        let walls = plan.walls.enumerated().map { "Wall \($0.offset + 1): \(m(len($0.element)))" }
+        let unfinished = (plan.unfinishedWalls ?? []).map(\.segment)
+        let walls = plan.walls.enumerated().map {
+            "Wall \($0.offset + 1): \(m(len($0.element)))" + (unfinished.contains($0.element) ? " (unfinished framing)" : "")
+        }
         let total = plan.walls.reduce(0.0) { $0 + len($1) }
         var lines = walls + ["Total wall length: \(m(total))"]
         if !plan.doors.isEmpty { lines.append("Doors: " + plan.doors.map { m(len($0)) }.joined(separator: ", ")) }

@@ -31,6 +31,24 @@ enum RoomFactsBuilder {
         return facts
     }
 
+    /// Adds unfinished walls to the perimeter and gross area of the rooms they border. Wall area is left alone, because it
+    /// is used for paint and there is nothing to paint yet.
+    static func add(unfinished found: [UnfinishedWall], to facts: inout RoomFacts, rooms: [CapturedRoom]) {
+        let t = facts.wallThickness ?? AppSettings.wallThickness
+        for wall in found {
+            let mid = (wall.start + wall.end) / 2
+            for (i, room) in rooms.enumerated() where i < facts.rooms.count {
+                let ends = room.walls.compactMap { wallSegment($0, room: i) }.flatMap { [$0.a, $0.b] }
+                guard let first = ends.first else { continue }
+                let lo = ends.reduce(first, simd_min) - 0.3, hi = ends.reduce(first, simd_max) + 0.3
+                guard mid.x >= lo.x, mid.y >= lo.y, mid.x <= hi.x, mid.y <= hi.y else { continue }
+                facts.rooms[i].perimeter += wall.length
+                if let gross = facts.rooms[i].grossArea { facts.rooms[i].grossArea = gross + wall.length * t / 2 }
+            }
+            if let total = facts.totalGrossArea { facts.totalGrossArea = total + wall.length * t }
+        }
+    }
+
     private static func wallSegment(_ wall: CapturedRoom.Surface, room: Int) -> RoomAreaGeometry.Wall? {
         let m = wall.transform
         let c = SIMD2<Float>(m.columns.3.x, m.columns.3.z)

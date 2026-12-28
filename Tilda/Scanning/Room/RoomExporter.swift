@@ -16,7 +16,8 @@ enum RoomExporter {
     }
 
     /// Runs off the main thread. Photos are only finalized once the model exists, so a failure can be retried.
-    static func prepare(rooms: [CapturedRoom], strategy: Strategy, recorder: FrameRecorder?) async throws -> Output {
+    static func prepare(rooms: [CapturedRoom], strategy: Strategy, recorder: FrameRecorder?,
+                        wallCapture: UnfinishedWallCapture? = nil) async throws -> Output {
         let detail = AppSettings.roomDetail
         return try await Task.detached(priority: .userInitiated) {
             let fm = FileManager.default
@@ -51,11 +52,23 @@ enum RoomExporter {
 
             var attachments: [URL] = []
             let planURL = dir.appendingPathComponent(FloorPlan.fileName)
-            let plan = structure.map { FloorPlanBuilder.build(from: $0) } ?? FloorPlanBuilder.build(from: rooms)
+            var plan = structure.map { FloorPlanBuilder.build(from: $0) } ?? FloorPlanBuilder.build(from: rooms)
+            var facts = RoomFactsBuilder.build(from: factRooms, structureWalls: structureWalls)
+            if let wallCapture {
+                var found = UnfinishedWallDetector.detect(in: wallCapture.snapshot(), walls: plan.walls, objects: plan.objects,
+                                                          floorY: plan.walls.isEmpty ? nil : plan.floorY)
+                let ceiling = facts.rooms.map(\.ceilingHeight).max() ?? 0
+                for i in found.indices {
+                    found[i].baseY = plan.floorY
+                    if ceiling > 1.5 { found[i].height = ceiling }
+                }
+                plan.add(unfinished: found)
+                RoomFactsBuilder.add(unfinished: found, to: &facts, rooms: factRooms)
+            }
             if (try? plan.write(to: planURL)) != nil { attachments.append(planURL) }
 
             let factsURL = dir.appendingPathComponent(RoomFacts.fileName)
-            if (try? RoomFactsBuilder.build(from: factRooms, structureWalls: structureWalls).write(to: factsURL)) != nil { attachments.append(factsURL) }
+            if (try? facts.write(to: factsURL)) != nil { attachments.append(factsURL) }
 
             if let frames = recorder?.finish() { attachments.append(frames) }
             return Output(model: model, attachments: attachments)

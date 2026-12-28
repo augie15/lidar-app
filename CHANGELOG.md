@@ -5,6 +5,7 @@ All notable changes to Tilda are listed here. The format follows [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Unfinished walls: room scans now use LiDAR depth to find framed walls that RoomPlan misses, such as bare 2x4s or studs with drywall only on the far side. They are drawn as broken lines on the floor plan and as framing in the 3D preview and walkthrough, and count toward the perimeter. Exported models don't include them yet. Turn it off in Settings, Room.
 - Scan focus: on first open Tilda asks what you scan for (General, Renovation, Real estate, Interior design or Home inventory). Insights summaries and the order of facts follow it, and a card can be rewritten for a new focus. Change it in Settings.
 - Scanning tips: during room and mesh scans, a small hint suggests tilting up or down, changing height, slowing down or looking back from the other side, until coverage is good. One tip at a time, with cooldowns. Turn it off in Settings, Guidance.
 - Check with 3D photo: for scans with a 3D photo, fixture detection also looks at views rendered from the splat, square-on to each wall and up at the ceiling, with exact camera positions.

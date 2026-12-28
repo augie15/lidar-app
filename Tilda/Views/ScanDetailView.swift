@@ -30,6 +30,7 @@ struct ScanDetailView: View {
     /// Set when the editor asks for the photo tour: the tour opens once the editor has gone.
     @State private var tourFocus: UUID?
     @State private var planWalls: [FloorPlan.Segment] = []
+    @State private var unfinishedWalls: [UnfinishedWall] = []
 
     private var scan: Scan? { store.scans.first { $0.id == scanID } }
 
@@ -123,7 +124,7 @@ struct ScanDetailView: View {
         let formats = ExportFormat.available(in: store.folderURL(for: scan))
         return ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ModelPreview(url: url, fixtures: markerFixtures(for: scan), walls: planWalls,
+                ModelPreview(url: url, fixtures: markerFixtures(for: scan), walls: planWalls, unfinishedWalls: unfinishedWalls,
                              showFixtures: showFixtureMarkers, focusedFixture: focusedFixture,
                              onSelectFixture: { id in editor = FixtureEditorRequest(focus: id) })
                     .frame(height: 380)
@@ -267,7 +268,9 @@ struct ScanDetailView: View {
 
     private func loadWalls() async {
         guard let scan, scan.kind == .room, let url = store.floorPlanURL(for: scan) else { return }
-        planWalls = await Task.detached { FloorPlan.load(from: url)?.walls ?? [] }.value
+        let plan = await Task.detached { FloorPlan.load(from: url) }.value
+        planWalls = plan?.walls ?? []
+        unfinishedWalls = plan?.unfinishedWalls ?? []
         fixtureCoordinator.load(scan, store: store)
     }
 
