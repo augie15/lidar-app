@@ -18,6 +18,8 @@ struct PostGrid: Sendable {
     private(set) var trail: [SIMD2<Float>] = []
     /// The same points above head height, in finer steps, for the ceiling and what hangs from it.
     private(set) var overhead = OverheadGrid()
+    /// The same points near the floor, in finer steps, so heights are measured from the floor LiDAR saw.
+    private(set) var floor = FloorGrid()
 
     mutating func visit(_ p: SIMD2<Float>) {
         if !trail.contains(where: { simd_distance($0, p) < 0.3 }) { trail.append(p) }
@@ -27,6 +29,13 @@ struct PostGrid: Sendable {
         Key(x: Int32((p.x / cell).rounded(.down)), z: Int32((p.y / cell).rounded(.down)))
     }
     static func center(_ k: Key) -> SIMD2<Float> { SIMD2(Float(k.x) + 0.5, Float(k.z) + 0.5) * cell }
+
+    /// Adds one point everywhere it is counted.
+    mutating func record(_ p: SIMD3<Float>) {
+        insert(p)
+        overhead.insert(p)
+        floor.insert(p)
+    }
 
     mutating func insert(_ p: SIMD3<Float>) {
         let b = Int(((p.y - Self.baseY) / Self.band).rounded(.down))
@@ -57,8 +66,7 @@ struct PostGrid: Sendable {
                 if flying(row[x - 1], d, row[x + 1]) || flying(row[x - rowFloats], d, row[x + rowFloats]) { continue }
                 let c = DepthUnprojection.cameraPoint(u: Float(x) + 0.5, v: Float(y) + 0.5, depth: d, k)
                 let w = cameraToWorld * SIMD4<Float>(c.x, c.y, c.z, 1)
-                insert(SIMD3(w.x, w.y, w.z))
-                overhead.insert(SIMD3(w.x, w.y, w.z))
+                record(SIMD3(w.x, w.y, w.z))
             }
         }
     }

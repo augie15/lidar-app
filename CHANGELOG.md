@@ -18,6 +18,9 @@ All notable changes to Tilda are listed here. The format follows [Keep a Changel
 
 ### Fixed
 - Ceiling height in rooms with open joists is now measured to the underside of the joists, not to the subfloor between them. Walls in the 3D model stop there too.
+- Ceiling height and headroom are measured from the floor LiDAR saw, since RoomPlan's floor can be several centimetres off.
+- Beams that stand only a few centimetres out from a wall are found, and boards stored on wall racks are no longer taken for one.
+- PLY export of room, mesh and object scans. It always failed, because Model I/O writes one file per wall; it is now one file with everything in it.
 - Fixture checks now include photos tilted up at the ceiling (the tour's photo picker ignored tilt, so a fan above a door could be skipped), and a bathroom fan with a built-in light is no longer rejected as a light.
 - Closing the 3D photo viewer now releases the splat's memory.
 - Vents and bathroom fans: each find now gets a close-up second look (grille required; lights, range hoods, detectors, door frames and bare surfaces rejected), and impossible box shapes are dropped. A room with no vents no longer shows made-up ones.

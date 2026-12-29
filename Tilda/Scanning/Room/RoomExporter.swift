@@ -96,6 +96,10 @@ enum RoomExporter {
             let factsURL = dir.appendingPathComponent(RoomFacts.fileName)
             if (try? facts.write(to: factsURL)) != nil { attachments.append(factsURL) }
 
+            #if DEBUG
+            if let depth = wallCapture?.finishRecording() { attachments.append(depth) }
+            #endif
+
             if let frames = recorder?.finish() { attachments.append(frames) }
             return Output(model: model, attachments: attachments)
         }.value

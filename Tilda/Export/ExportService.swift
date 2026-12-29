@@ -86,6 +86,13 @@ enum ExportService {
             return [outURL]
         }
 
+        // Model I/O writes one PLY per object, named "x_1.ply", "x_2.ply" and so on, never one whole file.
+        if format == .ply {
+            do { try MeshPLY.write(MDLAsset(url: modelURL), to: outURL) }
+            catch { throw ExportError.failed(ext, underlying: error) }
+            return [outURL]
+        }
+
         guard MDLAsset.canExportFileExtension(ext) else { throw ExportError.unsupported(ext) }
 
         let asset = MDLAsset(url: modelURL)

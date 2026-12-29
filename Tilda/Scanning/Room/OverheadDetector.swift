@@ -33,6 +33,46 @@ struct OverheadGrid: Sendable {
     static func bin(_ y: Float) -> Int { Int(((y - baseY) / step).rounded(.down)) }
 }
 
+/// How many depth points were seen at each height near the floor, in 1 cm steps over 30 cm squares. Not thread safe.
+struct FloorGrid: Sendable {
+    static let square: Float = 0.3
+    static let step: Float = 0.01
+    static let bins = 200
+    /// ARKit's origin is the phone at the start of the scan, so the floor is 0.4 to 2.4 m below it.
+    static let baseY: Float = -2.4
+
+    private var squares: [PostGrid.Key: [Float]] = [:]
+
+    mutating func insert(_ p: SIMD3<Float>) {
+        let b = Int(((p.y - Self.baseY) / Self.step).rounded(.down))
+        guard b >= 0, b < Self.bins else { return }
+        let key = PostGrid.Key(x: Int32((p.x / Self.square).rounded(.down)), z: Int32((p.z / Self.square).rounded(.down)))
+        squares[key, default: [Float](repeating: 0, count: Self.bins)][b] += 1
+    }
+
+    /// The floor's height close to `guess`, or nil when too little of it was seen. Every square counts the same, however
+    /// long the phone lingered over it.
+    func level(near guess: Float, in region: [SIMD2<Float>]) -> Float? {
+        let mid = Int(((guess - Self.baseY) / Self.step).rounded(.down)), reach = 12, half = 2
+        guard mid - reach - half >= 0, mid + reach + half < Self.bins else { return nil }
+        var sum = [Float](repeating: 0, count: Self.bins)
+        for (k, counts) in squares.sorted(by: { ($0.key.x, $0.key.z) < ($1.key.x, $1.key.z) }) {
+            guard OverheadDetector.isInside(SIMD2(Float(k.x) + 0.5, Float(k.z) + 0.5) * Self.square, region) else { continue }
+            let window = (mid - reach - half)...(mid + reach + half)
+            let total = window.reduce(Float(0)) { $0 + counts[$1] }
+            // A patch of floor is one peak. A wall or a box standing there is spread evenly.
+            let peak = ((mid - reach)...(mid + reach)).map { b in (b - half...b + half).reduce(Float(0)) { $0 + counts[$1] } }.max() ?? 0
+            guard total >= 40, peak >= 0.5 * total else { continue }
+            for b in window { sum[b] += counts[b] / total }
+        }
+        func near(_ b: Int) -> Float { (b - half...b + half).reduce(Float(0)) { $0 + sum[$1] } }
+        // Six squares' worth, about half a square metre.
+        guard let best = ((mid - reach)...(mid + reach)).max(by: { near($0) < near($1) }), near(best) >= 3 else { return nil }
+        let y = (best - half...best + half).reduce(Float(0)) { $0 + sum[$1] * Float($1) } / near(best)
+        return Self.baseY + (y + 0.5) * Self.step
+    }
+}
+
 enum OverheadDetector {
     struct Result: Sendable {
         /// World height of the ceiling: the underside of the joists when they are open. Nil when too little was seen.
@@ -66,10 +106,23 @@ enum OverheadDetector {
         }
         var out = Result()
         guard let (ceiling, joists) = ceilingLevel(cells, over) else { return out }
-        out.ceilingY = ceiling
         out.joists = joists
-        out.bulkheads = bulkheads(cells, all: all.map { ($0.p, $0.base) }, over: over, trail: grid.trail, walls: walls,
-                                  ceilingY: ceiling, floorY: floorY)
+        let points = all.map { (p: $0.p, base: $0.base) }
+        // Beams along a wall first: they are found by their shape, so what they cover is not looked at again.
+        out.bulkheads = wallBeams(points, over: over, walls: walls, region: region, ceilingY: ceiling, floorY: floorY)
+        out.bulkheads += bulkheads(cells, all: points, over: over, trail: grid.trail, walls: walls,
+                                   ceilingY: ceiling, floorY: floorY).filter { b in
+            !out.bulkheads.contains { overlap($0, b) }
+        }
+        // RoomPlan's floor can be several centimetres off. Heights are measured from the floor LiDAR saw, then given
+        // relative to RoomPlan's, which is where the model's floor is.
+        let shift = floorY - (grid.floor.level(near: floorY, in: region) ?? floorY)
+        out.ceilingY = ceiling + shift
+        for i in out.bulkheads.indices {
+            out.bulkheads[i].bottomY += shift
+            out.bulkheads[i].topY += shift
+            out.bulkheads[i].clearance += shift
+        }
         return out
     }
 
@@ -90,7 +143,8 @@ enum OverheadDetector {
         for b in lo...hi { peak = max(peak, near(b)) }
         guard peak >= 3, var b = (lo...hi).first(where: { near($0) * 4 >= peak && near($0) >= 3 }) else { return nil }
         while b < hi, near(b + 1) > near(b) { b += 1 }
-        return b
+        // Cut off by the lower limit: the front of a cupboard that carries on down, not an underside.
+        return b <= lo + 1 ? nil : b
     }
 
     // MARK: Ceiling
@@ -170,6 +224,110 @@ enum OverheadDetector {
         return found
     }
 
+    /// Whether two are the same thing: side by side along much of the shorter one.
+    private static func overlap(_ a: Bulkhead, _ b: Bulkhead) -> Bool {
+        let d = simd_normalize(a.end - a.start), e = simd_normalize(b.end - b.start), n = SIMD2(-d.y, d.x)
+        guard abs(simd_dot(d, e)) > 0.95 else { return false }
+        let t = [simd_dot(b.start - a.start, d), simd_dot(b.end - a.start, d)].sorted()
+        let shared = min(t[1], a.length) - max(t[0], 0)
+        return shared > 0.3 * min(a.length, b.length)
+            && abs(simd_dot((b.start + b.end - a.start - a.end) / 2, n)) < (a.width + b.width) / 2 + 0.1
+    }
+
+    /// Beams that sit on or against a wall. They may stand only a few centimetres proud of it, less than LiDAR can
+    /// separate from the wall in plan view. What gives them away is the wall's shape from bottom to top: a face that
+    /// runs unbroken up to the ceiling, with the wall set back underneath.
+    private static func wallBeams(_ all: [(p: SIMD2<Float>, base: Int)], over: OverheadGrid, walls: [FloorPlan.Segment],
+                                  region: [SIMD2<Float>], ceilingY: Float, floorY: Float) -> [Bulkhead] {
+        let slot: Float = 0.1, reach: Float = 0.6, back: Float = 0.12, fine: Float = 0.02
+        let lowest = max(0, OverheadGrid.bin(floorY + minClearance - 0.2)), highest = min(OverheadGrid.bins - 1, OverheadGrid.bin(ceilingY - 0.03))
+        let rows = highest - lowest + 1, across = Int(((reach + back) / fine).rounded(.up))
+        guard rows > 10 else { return [] }
+        var found: [Bulkhead] = []
+        for wall in walls {
+            let length = simd_distance(wall.start, wall.end)
+            guard length >= minLength else { continue }
+            let u = (wall.end - wall.start) / length, slots = Int((length / slot).rounded(.up)), mid = (wall.start + wall.end) / 2
+            for n in [SIMD2(-u.y, u.x), SIMD2(u.y, -u.x)] where region.isEmpty || isWithin(mid + n * 0.4, region) {
+                // Running totals across, so any stretch of the profile is one subtraction.
+                var sums = [Int32](repeating: 0, count: slots * rows * (across + 1))
+                func at(_ i: Int, _ r: Int, _ s: Int) -> Int { (i * rows + r) * (across + 1) + s }
+                for c in all {
+                    let d = c.p - wall.start, t = simd_dot(d, u), s = simd_dot(d, n) + back
+                    guard t >= 0, t < length, s >= 0, s < reach + back else { continue }
+                    let i = min(slots - 1, Int(t / slot)), k = min(across - 1, Int(s / fine))
+                    for r in 0..<rows { sums[at(i, r, k + 1)] += Int32(over.counts[c.base + lowest + r]) }
+                }
+                for i in 0..<slots { for r in 0..<rows { for k in 1...across { sums[at(i, r, k)] += sums[at(i, r, k - 1)] } } }
+                func total(_ i: Int, _ r: Int, _ a: Int, _ b: Int) -> Int32 { sums[at(i, r, min(across, b))] - sums[at(i, r, max(0, a))] }
+
+                var best: (score: Int, face: Int, row: Int, run: ClosedRange<Int>)?
+                for face in stride(from: Int((back + 0.055) / fine), through: Int((back + 0.4) / fine), by: 1) {
+                    // +1: the face is there. -1: something behind it is seen instead. 0: hidden or not looked at.
+                    var state = [Int](repeating: 0, count: slots * rows)
+                    for i in 0..<slots { for r in 0..<rows {
+                        let front = total(i, r, face - 1, face + 2), behind = total(i, r, 0, face - 2)
+                        if front >= 2, front > 2 * behind { state[i * rows + r] = 1 } else if behind >= 2, behind > front { state[i * rows + r] = -1 }
+                    } }
+                    for row in stride(from: 10, through: rows - Int(minDrop / OverheadGrid.step), by: 1) {
+                        var good: [Int] = [], setBack = Set<Int>(), score = 0
+                        for i in 0..<slots {
+                            var up = 0, gone = 0, below = 0, stays = 0
+                            for r in row..<rows { let s = state[i * rows + r]; if s > 0 { up += 1 } else if s < 0 { gone += 1 } }
+                            for r in max(0, row - 10)..<(row - 1) { let s = state[i * rows + r]; if s < 0 { below += 1 } else if s > 0 { stays += 1 } }
+                            guard up * 5 >= 2 * (rows - row), gone * 3 <= up, stays <= max(2, below) else { continue }
+                            good.append(i)
+                            if below >= 3 { setBack.insert(i) }
+                            score += 2 * (up - gone) + 3 * (below - stays)
+                        }
+                        // The longest stretch, past gaps where nothing was seen.
+                        guard var lo = good.first else { continue }
+                        var last = lo, run = lo...lo, count = 1, most = 0
+                        for i in good.dropFirst() + [Int.max] {
+                            if i == .max || i - last > 4 { if count > most { most = count; run = lo...last }; lo = i; count = 0 }
+                            count += 1; last = i
+                        }
+                        guard Float(run.count) * slot >= minLength, most * 2 >= run.count,
+                              setBack.filter(run.contains).count * 10 >= run.count * 3 else { continue }
+                        if score > best?.score ?? 0 { best = (score, face, row, run) }
+                    }
+                }
+                guard var best else { continue }
+                // On past slots where little was seen, as long as something of the face turns up again within half a metre
+                // and nowhere is the wall seen where the beam should be.
+                func support(_ i: Int) -> Int {
+                    var up = 0, gone = 0
+                    for r in best.row..<rows {
+                        let front = total(i, r, best.face - 1, best.face + 2), behind = total(i, r, 0, best.face - 2)
+                        if front >= 2, front > 2 * behind { up += 1 } else if behind >= 2, behind > front { gone += 1 }
+                    }
+                    return gone > max(1, up) ? -1 : up >= 2 ? 1 : 0
+                }
+                for step in [-1, 1] {
+                    var i = (step < 0 ? best.run.lowerBound : best.run.upperBound) + step, unseen = 0
+                    while i >= 0, i < slots, unseen < 5 {
+                        let s = support(i)
+                        if s < 0 { break }
+                        unseen = s > 0 ? 0 : unseen + 1
+                        if s > 0 { best.run = min(i, best.run.lowerBound)...max(i, best.run.upperBound) }
+                        i += step
+                    }
+                }
+                var start = Float(best.run.lowerBound) * slot, end = min(length, Float(best.run.upperBound + 1) * slot)
+                // It runs into the corners unless it clearly stops short.
+                if start <= 0.35 { start = 0 }
+                if length - end <= 0.35 { end = length }
+                let width = (Float(best.face) + 1) * fine - back
+                let bottom = OverheadGrid.baseY + Float(lowest + best.row) * OverheadGrid.step
+                let line = wall.start + n * (width / 2)
+                let b = Bulkhead(start: line + u * start, end: line + u * end, width: width, bottomY: bottom, topY: ceilingY,
+                                 clearance: bottom - floorY)
+                if !found.contains(where: { overlap($0, b) }) { found.append(b) }
+            }
+        }
+        return found
+    }
+
     private struct Strip { var u: SIMD2<Float>; var across: ClosedRange<Float>; var along: ClosedRange<Float> }
 
     /// The longest straight run of low cells, widened sideways for as long as it stays filled.
@@ -237,28 +395,58 @@ enum OverheadDetector {
         func near(_ b: Int) -> Int { hist[max(0, b - 1)] + hist[b] + hist[min(OverheadGrid.bins - 1, b + 1)] }
         guard let b = hist.indices.max(by: { near($0) < near($1) }), near(b) * 10 >= mine.count * 4 else { return nil }
         let bottom = level(mine, over, at: b)
-        guard ceilingY - bottom >= minDrop else { return nil }
+        guard ceilingY - bottom >= minDrop, bottom - floorY >= minClearance else { return nil }
 
         let u = strip.u, n = SIMD2(-u.y, u.x)
         let level = mine.filter { abs($0.under - b) <= 2 }.map { simd_dot($0.p, n) }.sorted()
         var lo = level[level.count / 20] - PostGrid.cell / 2, hi = level[level.count - 1 - level.count / 20] + PostGrid.cell / 2
         guard hi - lo <= maxWidth else { return nil }
+        // Tracking drift can make one joist read several centimetres low. Real beams this narrow hang further down.
+        guard hi - lo > 0.15 || ceilingY - bottom >= 0.15 else { return nil }
 
         // Its side, from the underside up to the ceiling. Without one it is a shelf or a light, not part of the ceiling. The
         // side also carries it past places where something stands underneath, such as a door leaning on the wall.
         let from = OverheadGrid.bin(bottom), to = OverheadGrid.bin(ceilingY - 0.03)
         let upper = from + (to - from) * 6 / 10
-        var sides: [Float] = [], high = Set<Int>()
+        // Bins between the two, clear of the blur at the underside and of the joists.
+        let between = (from + 2)...max(from + 2, to - 2)
+        var sides: [Float] = [], high = Set<Int>(), face: [SIMD2<Int>: Set<Int>] = [:]
         for c in all {
             let s = simd_dot(c.p, n)
             guard s >= lo - 0.04, s <= hi + 0.04, isCandidate(c.p) else { continue }
             let t = simd_dot(c.p, u)
             let hit = (from...to).filter { over.counts[c.base + $0] > 0 }
             if hit.count >= 3 { sides.append(t) }
+            if strip.along.contains(t) { 
+                // Two overlapping 6 cm columns, so a face is never split between them.
+                for shift in [Float(0), 0.03] {
+                    let column = Int(((s + shift) / 0.06).rounded(.down)) * 2 + (shift > 0 ? 1 : 0)
+                    face[SIMD2(Int((t / 0.1).rounded(.down)), column), default: []].formUnion(hit.filter(between.contains))
+                }
+            }
             if strip.along.contains(t), hit.contains(where: { $0 >= upper }) { high.insert(Int((t / 0.06).rounded(.down))) }
         }
         var start = strip.along.lowerBound, end = strip.along.upperBound
         guard Float(high.count) * 0.06 >= 0.3 * (end - start) else { return nil }
+        // Solid all the way up. Boards on a rack have a gap over them, and only the joists above fill in the top.
+        let solid = Set(face.filter { $0.value.count * 10 >= between.count * 6 }.map(\.key.x)).count
+        guard Float(solid) * 0.1 >= 0.4 * (end - start) else { return nil }
+        // Nor can the wall behind it be seen above the underside.
+        let gap = (between.lowerBound + between.count / 3)...between.upperBound
+        for w in walls where simd_distance(w.start, w.end) > 0.5 {
+            let c = simd_dot((w.start + w.end) / 2, n), a0 = simd_dot(w.start, u), a1 = simd_dot(w.end, u)
+            guard abs(simd_dot(simd_normalize(w.end - w.start), u)) > 0.985, min(abs(c - lo), abs(c - hi)) < 0.8,
+                  min(end, max(a0, a1)) - max(start, min(a0, a1)) >= 0.4 * (end - start) else { continue }
+            let behind = c < (lo + hi) / 2 ? (min(c, lo) - 0.1)...(lo - 0.05) : (hi + 0.05)...(max(c, hi) + 0.1)
+            var ours = 0, past = 0
+            for cell in all {
+                let s = simd_dot(cell.p, n), t = simd_dot(cell.p, u)
+                guard t >= start, t <= end, behind.contains(s) || (s >= lo - 0.04 && s <= hi + 0.04) else { continue }
+                let seen = gap.reduce(0) { $0 + Int(over.counts[cell.base + $1]) }
+                if behind.contains(s) { past += seen } else { ours += seen }
+            }
+            if past * 2 > ours { return nil }
+        }
         sides.sort()
         for t in sides where t > end && t - end <= 0.35 { end = t }
         for t in sides.reversed() where t < start && start - t <= 0.35 { start = t }
@@ -303,10 +491,15 @@ enum OverheadDetector {
     /// Inside the outline or within 30 cm of it. Everything is inside an empty outline.
     static func isInside(_ p: SIMD2<Float>, _ polygon: [SIMD2<Float>]) -> Bool {
         guard polygon.count >= 3 else { return true }
+        return isWithin(p, polygon) || polygon.indices.contains {
+            UnfinishedWallDetector.distance(p, .init(start: polygon[$0], end: polygon[($0 + 1) % polygon.count])) < 0.3
+        }
+    }
+
+    private static func isWithin(_ p: SIMD2<Float>, _ polygon: [SIMD2<Float>]) -> Bool {
         var inside = false
         for i in polygon.indices {
             let a = polygon[i], b = polygon[(i + 1) % polygon.count]
-            if UnfinishedWallDetector.distance(p, .init(start: a, end: b)) < 0.3 { return true }
             if (a.y > p.y) != (b.y > p.y), p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { inside.toggle() }
         }
         return inside
@@ -339,7 +532,7 @@ extension OverheadDetector {
             return (s - 3) * 1.41
         }
         /// Stands around the middle of the room and turns, looking level and up. The world is turned by `turn` radians.
-        func scan(_ boxes: [Box], turn: Float = 0.4) -> PostGrid {
+        func scan(_ boxes: [Box], turn: Float = 0.4, down: Bool = false) -> PostGrid {
             var grid = PostGrid()
             let w = 96, h = 72, floor: Float = -1.3
             let k = DepthIntrinsics(fx: 68, fy: 68, cx: 48, cy: 36)
@@ -347,7 +540,7 @@ extension OverheadDetector {
             for i in 0..<90 {
                 let f = Float(i)
                 let eye = SIMD3<Float>(2 + 0.8 * cos(f * 0.21), 1.45, 1.75 + 0.6 * sin(f * 0.21))
-                var pose = simd_float4x4(simd_quatf(angle: f * 0.37, axis: [0, 1, 0]) * simd_quatf(angle: 0.35 + 0.45 * sin(f * 0.9), axis: [1, 0, 0]))
+                var pose = simd_float4x4(simd_quatf(angle: f * 0.37, axis: [0, 1, 0]) * simd_quatf(angle: down && i % 3 == 0 ? -0.8 : 0.35 + 0.45 * sin(f * 0.9), axis: [1, 0, 0]))
                 pose.columns.3 = SIMD4(eye, 1)
                 var depth = [Float](repeating: .infinity, count: w * h)
                 for y in 0..<h { for x in 0..<w {
@@ -377,17 +570,17 @@ extension OverheadDetector {
             }
             return grid
         }
-        func find(_ boxes: [Box]) -> (Result, (SIMD2<Float>) -> SIMD2<Float>) {
+        func find(_ boxes: [Box], floorError: Float) -> (Result, (SIMD2<Float>) -> SIMD2<Float>) {
             let turn: Float = 0.4
             func out(_ p: SIMD2<Float>) -> SIMD2<Float> { SIMD2(cos(turn) * p.x + sin(turn) * p.y, -sin(turn) * p.x + cos(turn) * p.y) }
             func back(_ p: SIMD2<Float>) -> SIMD2<Float> { SIMD2(cos(turn) * p.x - sin(turn) * p.y, sin(turn) * p.x + cos(turn) * p.y) }
-            let r = detect(in: scan(shell + boxes, turn: turn), walls: walls.map { .init(start: out($0.start), end: out($0.end)) },
-                           region: [[0, 0], [4, 0], [4, 3.5], [0, 3.5]].map(out), floorY: -1.3)
+            let r = detect(in: scan(shell + boxes, turn: turn, down: floorError != 0), walls: walls.map { .init(start: out($0.start), end: out($0.end)) },
+                           region: [[0, 0], [4, 0], [4, 3.5], [0, 3.5]].map(out), floorY: -1.3 + floorError)
             return (r, back)
         }
-        func check(_ name: String, _ boxes: [Box], ceiling: Float, joists: Bool, bulkhead: Box?) {
-            let (r, back) = find(boxes)
-            let y = (r.ceilingY ?? 0) + 1.3
+        func check(_ name: String, _ boxes: [Box], ceiling: Float, joists: Bool, bulkhead: Box?, floorError: Float = 0) {
+            let (r, back) = find(boxes, floorError: floorError)
+            let y = (r.ceilingY ?? 0) + 1.3 - floorError
             expect(abs(y - ceiling) < 0.015, "\(name): ceiling \(ceiling) (got \(y))")
             expect(r.joists == joists, "\(name): joists \(joists)")
             guard let want = bulkhead else { expect(r.bulkheads.isEmpty, "\(name): no bulkhead (got \(r.bulkheads))"); return }
@@ -414,6 +607,10 @@ extension OverheadDetector {
         check("boxed-in soffit", flat + [soffit], ceiling: 2.44, joists: false, bulkhead: soffit)
         check("cupboards and a shelf", flat + [box(0.5, 0, 2.5, 0.35, 1.4, 2.44), box(3.7, 1, 4, 2.6, 1.85, 1.88)],
               ceiling: 2.44, joists: false, bulkhead: nil)
+        // The other half of the same basement: boards on wall racks, with the wall showing over them.
+        check("lumber on racks", joists + [beam, box(0.3, 3.1, 3.8, 3.44, 1.85, 1.95), box(0.3, 3.1, 3.8, 3.44, 1.6, 1.65)],
+              ceiling: 2.33, joists: true, bulkhead: beam)
+        check("low floor", flat, ceiling: 2.44, joists: false, bulkhead: nil, floorError: -0.065)
         check("wardrobe", flat + [box(0, 0, 2, 0.6, 0, 2.2)], ceiling: 2.44, joists: false, bulkhead: nil)
         return failures
     }

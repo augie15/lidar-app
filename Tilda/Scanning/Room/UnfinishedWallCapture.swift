@@ -12,6 +12,13 @@ final class UnfinishedWallCapture: @unchecked Sendable {
     private static let minInterval: TimeInterval = 0.2
     private var grid = PostGrid()       // touched only on `queue`
 
+    #if DEBUG
+    private let recording = DepthRecording()    // touched only on `queue`
+
+    /// Finishes the raw depth recording, for replaying a scan on a Mac when the detector gets a room wrong.
+    func finishRecording() -> URL? { queue.sync { recording?.finish() } }
+    #endif
+
     private struct Job: @unchecked Sendable {
         var depth: CVPixelBuffer
         var confidence: CVPixelBuffer?
@@ -71,6 +78,10 @@ final class UnfinishedWallCapture: @unchecked Sendable {
         }
         let k = DepthUnprojection.scaledIntrinsics(job.intrinsics, imageWidth: Float(job.imageSize.width),
                                                    imageHeight: Float(job.imageSize.height), depthWidth: w, depthHeight: h)
+        #if DEBUG
+        recording?.add(depth: base, depthRow: CVPixelBufferGetBytesPerRow(depth), confidence: confidence,
+                       confidenceRow: confidenceRow, width: w, height: h, intrinsics: k, cameraToWorld: job.cameraToWorld)
+        #endif
         grid.add(depth: UnsafePointer(base.assumingMemoryBound(to: Float.self)),
                  rowFloats: CVPixelBufferGetBytesPerRow(depth) / MemoryLayout<Float>.size, width: w, height: h,
                  confidence: confidence, confidenceRowBytes: confidenceRow, intrinsics: k, cameraToWorld: job.cameraToWorld)
