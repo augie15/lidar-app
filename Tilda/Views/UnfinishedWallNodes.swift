@@ -16,6 +16,28 @@ enum UnfinishedWallNodes {
         scene.rootNode.addChildNode(container)
     }
 
+    /// Draws bulkheads when the model file doesn't already have them.
+    static func install(bulkheads: [Bulkhead], in scene: SCNScene) {
+        let name = "bulkheads"
+        scene.rootNode.childNode(withName: name, recursively: false)?.removeFromParentNode()
+        guard !bulkheads.isEmpty,
+              scene.rootNode.childNode(withName: RoomModelPatcher.bulkheadGroup, recursively: true) == nil else { return }
+        let material = SCNMaterial()
+        material.diffuse.contents = UIColor(red: 0.80, green: 0.64, blue: 0.43, alpha: 1)
+        let container = SCNNode()
+        container.name = name
+        for b in bulkheads where b.length > 0.1 {
+            let box = SCNBox(width: CGFloat(b.length), height: CGFloat(b.drop), length: CGFloat(b.width), chamferRadius: 0)
+            box.materials = [material]
+            let n = SCNNode(geometry: box)
+            let mid = (b.start + b.end) / 2, d = b.end - b.start
+            n.simdPosition = SIMD3(mid.x, (b.bottomY + b.topY) / 2, mid.y)
+            n.simdOrientation = simd_quatf(angle: -atan2(d.y, d.x), axis: [0, 1, 0])
+            container.addChildNode(n)
+        }
+        scene.rootNode.addChildNode(container)
+    }
+
     private static func node(for wall: UnfinishedWall) -> SCNNode {
         let material = SCNMaterial()
         material.diffuse.contents = UIColor(red: 0.80, green: 0.64, blue: 0.43, alpha: 1)

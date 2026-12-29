@@ -31,6 +31,7 @@ struct ScanDetailView: View {
     @State private var tourFocus: UUID?
     @State private var planWalls: [FloorPlan.Segment] = []
     @State private var unfinishedWalls: [UnfinishedWall] = []
+    @State private var bulkheads: [Bulkhead] = []
 
     private var scan: Scan? { store.scans.first { $0.id == scanID } }
 
@@ -125,6 +126,7 @@ struct ScanDetailView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 ModelPreview(url: url, fixtures: markerFixtures(for: scan), walls: planWalls, unfinishedWalls: unfinishedWalls,
+                             bulkheads: bulkheads,
                              showFixtures: showFixtureMarkers, focusedFixture: focusedFixture,
                              onSelectFixture: { id in editor = FixtureEditorRequest(focus: id) })
                     .frame(height: 380)
@@ -271,6 +273,7 @@ struct ScanDetailView: View {
         let plan = await Task.detached { FloorPlan.load(from: url) }.value
         planWalls = plan?.walls ?? []
         unfinishedWalls = plan?.unfinishedWalls ?? []
+        bulkheads = plan?.bulkheads ?? []
         fixtureCoordinator.load(scan, store: store)
     }
 

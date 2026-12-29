@@ -76,7 +76,7 @@ struct SettingsView: View {
                         }
                     }
                 } header: { header("Room") } footer: {
-                    Text("Find unfinished walls uses LiDAR to add bare 2×4 framing to the floor plan.\n\nWall thickness is used for estimated gross area. Interior walls are usually 4–5″, exterior walls 6–8″.")
+                    Text("Find unfinished walls uses LiDAR to add bare 2×4 framing, beams and bulkheads to the floor plan, and to measure up to open joists.\n\nWall thickness is used for estimated gross area. Interior walls are usually 4–5″, exterior walls 6–8″.")
                 }
                 .listRowBackground(Theme.card)
 

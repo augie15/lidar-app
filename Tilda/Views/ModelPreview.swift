@@ -9,6 +9,7 @@ struct ModelPreview: UIViewRepresentable {
     var walls: [FloorPlan.Segment] = []
     /// Room scans: framing drawn on top of the model, which doesn't include it.
     var unfinishedWalls: [UnfinishedWall] = []
+    var bulkheads: [Bulkhead] = []
     var showFixtures = true
     /// The fixture to pulse (set when arriving from the editor).
     var focusedFixture: UUID?
@@ -57,6 +58,7 @@ struct ModelPreview: UIViewRepresentable {
             var focused: UUID?
             var shown: Bool
             var unfinished: [UnfinishedWall]
+            var bulkheads: [Bulkhead]
         }
 
         @objc func tapped(_ gesture: UITapGestureRecognizer) {
@@ -69,9 +71,10 @@ struct ModelPreview: UIViewRepresentable {
     private func syncFixtures(_ view: SCNView, _ coordinator: Coordinator) {
         guard let scene = view.scene else { return }
         let state = Coordinator.Installed(fixtures: fixtures, walls: walls, focused: focusedFixture, shown: showFixtures,
-                                          unfinished: unfinishedWalls)
+                                          unfinished: unfinishedWalls, bulkheads: bulkheads)
         guard coordinator.installed != state else { return }
         if coordinator.installed?.unfinished != unfinishedWalls { UnfinishedWallNodes.install(unfinishedWalls, in: scene) }
+        if coordinator.installed?.bulkheads != bulkheads { UnfinishedWallNodes.install(bulkheads: bulkheads, in: scene) }
         if let old = coordinator.installed, old.fixtures == state.fixtures, old.walls == state.walls, old.focused == state.focused,
            scene.rootNode.childNode(withName: FixtureSceneMarkers.containerName, recursively: false) != nil {
             FixtureSceneMarkers.setVisible(showFixtures, in: scene)   // only the toggle changed

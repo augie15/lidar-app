@@ -31,6 +31,8 @@ struct TildaApp: App {
             Task.detached(priority: .utility) {
                 let wallFailures = UnfinishedWallDetector.selfCheck()
                 NSLog("%@", wallFailures.isEmpty ? "Unfinished wall self-check: all passed" : "Unfinished wall self-check FAILED: \(wallFailures)")
+                let overheadFailures = OverheadDetector.selfCheck()
+                NSLog("%@", overheadFailures.isEmpty ? "Overhead self-check: all passed" : "Overhead self-check FAILED: \(overheadFailures)")
             }
             Task {
                 let renderFailures = await SplatViewRenderer.renderSelfCheck()

@@ -26,6 +26,8 @@ struct FloorPlan: Codable, Sendable {
     /// Framed walls without a finish that RoomPlan missed. They are also in `walls`, so everything that needs a wall
     /// (measuring, the walkthrough) has them. Nil for older scans.
     var unfinishedWalls: [UnfinishedWall]?
+    /// Beams and bulkheads below the ceiling. Nil for older scans and when none were found.
+    var bulkheads: [Bulkhead]?
     /// Floor height in world Y, so a walkthrough camera can sit at eye level above it.
     var floorY: Float = 0
 

@@ -49,6 +49,23 @@ enum RoomFactsBuilder {
         }
     }
 
+    /// Uses the measured underside of open joists as the ceiling. RoomPlan's walls run up between the joists, some as far
+    /// as the subfloor.
+    static func setJoistHeight(_ height: Float, room i: Int, in facts: inout RoomFacts, rooms: [CapturedRoom]) {
+        guard i < facts.rooms.count, i < rooms.count, height > 1.5 else { return }
+        let room = rooms[i]
+        facts.rooms[i].ceilingHeight = height
+        facts.rooms[i].openJoists = true
+        let gross = room.walls.reduce(Float(0)) { $0 + $1.dimensions.x * min($1.dimensions.y, height) }
+        let cutouts = (room.doors + room.windows).reduce(Float(0)) { $0 + $1.dimensions.x * $1.dimensions.y }
+        facts.rooms[i].wallArea = max(0, gross - cutouts)
+    }
+
+    /// The room's floor outline in world x/z, or empty when unknown.
+    static func outline(of room: CapturedRoom) -> [SIMD2<Float>] {
+        floorPolygons(room).max { $0.count < $1.count } ?? wallLoop(room.walls)
+    }
+
     private static func wallSegment(_ wall: CapturedRoom.Surface, room: Int) -> RoomAreaGeometry.Wall? {
         let m = wall.transform
         let c = SIMD2<Float>(m.columns.3.x, m.columns.3.z)
@@ -121,7 +138,7 @@ enum RoomFactsBuilder {
         return min(floorArea, floorArea * raster.open / raster.floor)
     }
 
-    private static func floorHeight(_ room: CapturedRoom) -> Float {
+    static func floorHeight(_ room: CapturedRoom) -> Float {
         if let y = room.floors.map({ $0.transform.columns.3.y }).min() { return y }
         if let y = room.walls.map({ $0.transform.columns.3.y - $0.dimensions.y / 2 }).min() { return y }
         return 0

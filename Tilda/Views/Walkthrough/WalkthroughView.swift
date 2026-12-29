@@ -231,6 +231,7 @@ final class WalkthroughModel: NSObject, ObservableObject, SCNSceneRendererDelega
     private func configure(_ scene: SCNScene) {
         ModelPreview.prepareMaterials(in: scene)
         UnfinishedWallNodes.install(plan?.unfinishedWalls ?? [], in: scene)
+        UnfinishedWallNodes.install(bulkheads: plan?.bulkheads ?? [], in: scene)
         if !fixtures.isEmpty { FixtureSceneMarkers.install(fixtures, walls: plan?.walls ?? [], in: scene, throughWalls: false) }
 
         let (minB, maxB) = scene.rootNode.boundingBox

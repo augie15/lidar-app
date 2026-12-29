@@ -105,6 +105,13 @@ struct FloorPlanCanvas: View {
             ctx.stroke(line(s), with: .color(Theme.background), style: StrokeStyle(lineWidth: 6, lineCap: .butt))
             ctx.stroke(line(s), with: .color(Theme.textSecondary), style: StrokeStyle(lineWidth: 5, dash: [3, 4]))
         }
+        // Bulkheads: a dashed outline, the usual mark for something overhead.
+        for b in plan.bulkheads ?? [] {
+            var p = Path()
+            p.addLines(b.corners.map(t.point))
+            p.closeSubpath()
+            ctx.stroke(p, with: .color(Theme.textMuted), style: StrokeStyle(lineWidth: 1.25, dash: [5, 3]))
+        }
         // Openings: dashed gap markers. Windows: thin light line over the wall. Doors: accent.
         for s in plan.openings {
             ctx.stroke(line(s), with: .color(Theme.background), style: StrokeStyle(lineWidth: 6, lineCap: .butt))

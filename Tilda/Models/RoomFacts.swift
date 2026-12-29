@@ -24,6 +24,8 @@ struct RoomFacts: Codable, Sendable {
         var grossArea: Float? = nil
         var perimeter: Float
         var ceilingHeight: Float
+        /// True when the ceiling is open and its height is to the underside of the joists. Nil otherwise.
+        var openJoists: Bool? = nil
         var wallArea: Float             // total wall surface, minus doors and windows
         var doorCount: Int
         var windowCount: Int

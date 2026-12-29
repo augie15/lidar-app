@@ -138,6 +138,7 @@ struct SummaryPlan: View {
             return "\(n) \(n == 1 ? kind.sentenceTitle : kind.sentencePluralTitle)"
         }
         if let n = plan.unfinishedWalls?.count, n > 0 { s += ". \(n) of the walls \(n == 1 ? "is" : "are") unfinished" }
+        if let n = plan.bulkheads?.count, n > 0 { s += ". \(n) \(n == 1 ? "bulkhead" : "bulkheads") overhead" }
         if !parts.isEmpty { s += ". Marked: " + parts.joined(separator: ", ") }
         return s
     }
@@ -160,6 +161,7 @@ struct SummaryPlan: View {
                 legend(p.accentText, "Window")
                 legend(p.muted, "Opening")
                 if hasUnfinished { legend(p.secondary, "Unfinished wall") }
+                if !(plan.bulkheads ?? []).isEmpty { legend(p.muted, "Bulkhead") }
                 ForEach(fixtureKinds, id: \.self) { FixtureLegendItem(kind: $0, light: p.isLight) }
             }
             .font(.caption)
@@ -208,6 +210,12 @@ struct SummaryPlan: View {
             ctx.stroke(line(s), with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: dash.isEmpty ? .round : .butt, dash: dash))
         }
         for w in plan.unfinishedWalls ?? [] { gap(w.segment, p.secondary, 3.5, dash: [2.5, 3]) }
+        for b in plan.bulkheads ?? [] {
+            var path = Path()
+            path.addLines(b.corners.map(pt))
+            path.closeSubpath()
+            ctx.stroke(path, with: .color(p.muted), style: StrokeStyle(lineWidth: 1, dash: [4, 2.5]))
+        }
         for s in plan.openings { gap(s, p.muted, 1.5, dash: [3, 3]) }
         for s in plan.windows { gap(s, p.accentText, 2) }
         for s in plan.doors { gap(s, p.accent, 3.5) }
@@ -249,7 +257,7 @@ struct SummaryRoomCard: View {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 14) {
                 GridRow {
                     fact("Perimeter", f.length(room.perimeter))
-                    fact("Ceiling", f.length(room.ceilingHeight))
+                    fact(room.openJoists == true ? "To joists" : "Ceiling", f.length(room.ceilingHeight))
                     fact("Wall area", f.area(room.wallArea))
                 }
                 if room.openFloorArea != nil || room.grossArea != nil {

@@ -123,7 +123,7 @@ enum RoomSummaryText {
             if let open = r.openFloorArea { out.append("  Open floor: \(f.area(open))") }
             if let gross = r.grossArea { out.append("  Gross (est.): \(f.area(gross))") }
             out.append("  Perimeter: \(f.length(r.perimeter))")
-            out.append("  Ceiling height: \(f.length(r.ceilingHeight))")
+            out.append("  Ceiling height\(r.openJoists == true ? " (to joists)" : ""): \(f.length(r.ceilingHeight))")
             out.append("  Wall area: \(f.area(r.wallArea))")
             out.append("  Doors: \(r.doorCount), windows: \(r.windowCount), openings: \(r.openingCount)")
             let groups = r.furnitureGroups

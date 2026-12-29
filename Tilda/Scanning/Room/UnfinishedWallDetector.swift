@@ -16,6 +16,8 @@ struct PostGrid: Sendable {
     private(set) var columns: [Key: Column] = [:]
     /// Where the phone has been, on the floor plan, about every 30 cm.
     private(set) var trail: [SIMD2<Float>] = []
+    /// The same points above head height, in finer steps, for the ceiling and what hangs from it.
+    private(set) var overhead = OverheadGrid()
 
     mutating func visit(_ p: SIMD2<Float>) {
         if !trail.contains(where: { simd_distance($0, p) < 0.3 }) { trail.append(p) }
@@ -56,6 +58,7 @@ struct PostGrid: Sendable {
                 let c = DepthUnprojection.cameraPoint(u: Float(x) + 0.5, v: Float(y) + 0.5, depth: d, k)
                 let w = cameraToWorld * SIMD4<Float>(c.x, c.y, c.z, 1)
                 insert(SIMD3(w.x, w.y, w.z))
+                overhead.insert(SIMD3(w.x, w.y, w.z))
             }
         }
     }

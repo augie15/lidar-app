@@ -41,7 +41,7 @@ struct RoomFactsTool: Tool {
             if let o = r.openFloorArea { extra += ", open floor (not covered by furniture) \(MeasureFormat.area(Double(o)))" }
             if let g = r.grossArea { extra += ", estimated gross (with wall thickness) \(MeasureFormat.area(Double(g)))" }
             return "\(r.label): floor \(MeasureFormat.area(Double(r.floorArea)))\(extra), perimeter \(m(Double(r.perimeter))), "
-                + "ceiling \(m(Double(r.ceilingHeight))), wall area \(MeasureFormat.area(Double(r.wallArea))), "
+                + "ceiling \(m(Double(r.ceilingHeight)))\(r.openJoists == true ? " to the underside of the open joists" : ""), wall area \(MeasureFormat.area(Double(r.wallArea))), "
                 + "\(r.doorCount) doors, \(r.windowCount) windows, \(r.openingCount) openings, "
                 + "\(r.objects.count) objects"
         }.joined(separator: "\n")
@@ -72,6 +72,10 @@ struct WallLengthsTool: Tool {
         if !plan.doors.isEmpty { lines.append("Doors: " + plan.doors.map { m(len($0)) }.joined(separator: ", ")) }
         if !plan.windows.isEmpty { lines.append("Windows: " + plan.windows.map { m(len($0)) }.joined(separator: ", ")) }
         if !plan.openings.isEmpty { lines.append("Openings: " + plan.openings.map { m(len($0)) }.joined(separator: ", ")) }
+        for b in plan.bulkheads ?? [] {
+            lines.append("Bulkhead or beam: \(m(Double(b.length))) long, \(m(Double(b.width))) wide, \(m(Double(b.drop))) below the "
+                         + "ceiling, \(m(Double(b.clearance))) headroom")
+        }
         return lines.joined(separator: "\n")
     }
 }
