@@ -35,7 +35,7 @@ Parked ideas, not scheduled. Each has the reasoning so it can be picked up later
 
 ## Optional tip jar ("Support Tilda")
 
-**Status:** replaced (2026-12-30) by Tilda Premium, a one-time purchase that unlocks a gold icon and a blue background. The notes below are kept for the fee and review background.
+**Status:** replaced (2026-12-30) by Tilda Premium, a one-time purchase that unlocks a gold icon and a blue background. Built, but on hold until there is a GST/HST number (see `docs/app-store/metadata.md`). The notes below are kept for the fee and review background.
 
 **Idea:** a gentle "Enjoying Tilda? Consider sending a dollar to support it" prompt. The app stays fully free; a tip unlocks nothing.
 

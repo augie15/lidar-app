@@ -1,3 +1,4 @@
+#if PREMIUM
 import Foundation
 import Observation
 
@@ -30,3 +31,4 @@ final class PremiumLook {
         UserDefaults.standard.set(unlocked, forKey: Self.unlockedKey)
     }
 }
+#endif

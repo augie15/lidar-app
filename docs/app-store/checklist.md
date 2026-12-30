@@ -1,19 +1,22 @@
 # Submission checklist
 
-## Version 1.2 (build 6): Tilda Premium and scan fixes
+## Version 1.2 (build 7): scan and PLY fixes
 
-1.1 went live on 2026-12-24.
+1.1 went live on 2026-12-24. Build 6 (TestFlight only) still had Tilda Premium in it: don't submit that one.
 
-- [x] Listing text, review notes and purchase details written (`metadata.md`, `review-notes.md`).
-- [ ] Owner: finish the Paid Apps agreement (App Store Connect, Business). On 2026-12-30 it was "Pending User Info": bank details processing (up to 24 hours) and Canadian GST/HST Form 506 missing. Premium can't be sold until it is Active.
-- [ ] Optional, owner: enrol in the App Store Small Business Program (15% instead of 30%).
-- [x] Create the in-app purchase `com.augie15.tilda.premium` as in `metadata.md`, with the review screenshot. US$4.99 base price (CA$6.99), 174 countries like the app.
-- [x] Create version 1.2 and paste What's New, promotional text, description and review notes.
-- [ ] Merge to `main` first, so the live privacy page mentions the purchase.
-- [ ] Upload with `scripts/archive.sh --upload` (build 6 is already set, so no `--bump`).
-- [ ] TestFlight on the phone: buy Premium (sandbox, no charge), switch both looks on and off, Restore purchase, export a PLY.
-- [ ] On the version page, add Tilda Premium under In-App Purchases. The first purchase must go to review with a version.
+- [x] Listing text and review notes written (`metadata.md`, `review-notes.md`).
+- [x] Version 1.2 text in App Store Connect matches those files, with no Tilda Premium.
+- [ ] Upload with `scripts/archive.sh --upload` (build 7 is already set, so no `--bump`).
+- [ ] TestFlight on the phone: scan an unfinished room and export a PLY.
+- [ ] Select build 7 on the version page. Don't add the Tilda Premium purchase.
 - [ ] Submit, then tag `v1.2.0` and date the CHANGELOG entry.
+
+## Later: Tilda Premium
+
+- [x] Purchase `com.augie15.tilda.premium` drafted in App Store Connect: US$4.99 (CA$6.99), 174 countries.
+- [ ] Owner: get a GST/HST number (Business Number and RT), then complete Canadian GST/HST Form 506 under Business. The Paid Apps agreement must be Active.
+- [ ] Optional, owner: enrol in the App Store Small Business Program (15% instead of 30%).
+- [ ] Turn it back on and restore the texts (see `metadata.md`), then submit the purchase together with that version.
 
 ## Version 1.0 record
 

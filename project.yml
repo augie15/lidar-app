@@ -16,13 +16,15 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.augie15.tilda
         MARKETING_VERSION: "1.2"
-        CURRENT_PROJECT_VERSION: "6"
+        CURRENT_PROJECT_VERSION: "7"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: Tilda/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconPremium
+        # Tilda Premium is left out until it can be sold (needs a GST/HST number). To bring it back, uncomment both lines.
+        # ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconPremium
+        # SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) PREMIUM
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Tilda/Tilda.entitlements

@@ -8,7 +8,11 @@ enum Theme {
     static var featured: Color { midnight ? TildaMark.midnight(2) : Color(red: 0x16/255, green: 0x3A/255, blue: 0x30/255) }
     static var tile: Color { midnight ? TildaMark.midnight(0.75) : Color(red: 0x0B/255, green: 0x1F/255, blue: 0x1A/255) }
     static let midnightBackground = TildaMark.midnight()
+    #if PREMIUM
     private static var midnight: Bool { PremiumLook.shared.isMidnight }
+    #else
+    private static let midnight = false
+    #endif
 
     static let accent = Color(red: 0x5D/255, green: 0xCA/255, blue: 0xA5/255)
     static let accentText = Color(red: 0x9F/255, green: 0xE1/255, blue: 0xCB/255)

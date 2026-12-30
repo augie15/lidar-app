@@ -5,7 +5,6 @@ All notable changes to Tilda are listed here. The format follows [Keep a Changel
 ## [1.2.0] - Unreleased
 
 ### Added
-- Tilda Premium: an optional one-time purchase that supports development. You get a gold app icon and a blue background, each with its own switch, and nothing else. Find it in Settings. Every feature stays free.
 - Unfinished walls: room scans now use LiDAR depth to find framed walls that RoomPlan misses, such as bare 2x4s or studs with drywall only on the far side. They are drawn as broken lines on the floor plan and as framing in the 3D preview and walkthrough, and count toward the perimeter. Exported models don't include them yet. Turn it off in Settings, Room.
 - Bulkheads: room scans use LiDAR depth to find dropped beams, soffits and duct runs below the ceiling. They are drawn as a dashed outline on the floor plan and as a box in the 3D model, walkthrough and USDZ export, and Ask knows their size and headroom. Uses the same setting as unfinished walls.
 

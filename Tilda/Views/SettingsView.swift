@@ -103,6 +103,7 @@ struct SettingsView: View {
                 } header: { header("Storage") }
                 .listRowBackground(Theme.card)
 
+                #if PREMIUM
                 Section {
                     NavigationLink {
                         PremiumView()
@@ -116,6 +117,7 @@ struct SettingsView: View {
                     Text("A gold icon and a blue background. Nothing else, honest.")
                 }
                 .listRowBackground(Theme.card)
+                #endif
 
                 Section {
                     NavigationLink {

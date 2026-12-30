@@ -18,7 +18,6 @@ Apple defines "collect" as transmitting data off the device in a way that lets y
 | Apple Intelligence (Foundation Models) and Vision | On-device only. Private Cloud Compute is not used. | No |
 | Settings and preferences | UserDefaults on device | No |
 | Siri and Shortcuts (App Intents) | Handled by iOS on device | No |
-| Tilda Premium purchase | Handled by Apple through StoreKit. The app only learns whether it was bought, and keeps that on the device. | No |
 | Exports | Only when the user picks a destination in the share sheet. The user, not the app, sends the file. | No |
 | Feedback, GitHub | The app opens a prefilled public GitHub issue page in SFSafariViewController. The user submits it to GitHub under GitHub's terms. The app sends nothing itself. | No |
 | Feedback, email | Opens an iOS Mail draft that the user sends. The app does not transmit it. | No (see note) |

@@ -21,13 +21,13 @@ Written for the name in use, "Tilda: Room & Object Scanner". It avoids repeating
 ## Promotional text (170 characters max)
 
 ```
-New: better scans of unfinished rooms, with framed walls, open joists, beams and bulkheads. Plus Tilda Premium: a gold icon, a blue background and nothing else.
+New: better scans of unfinished rooms. Tilda finds framed walls, beams and bulkheads, and measures ceilings to open joists. PLY export is fixed too.
 ```
-(160 characters, for 1.2). This field can be changed at any time without a new review.
+(148 characters, for 1.2). This field can be changed at any time without a new review.
 
 ## Description (4000 characters max)
 
-(3411 characters, with Tilda Premium)
+(3152 characters)
 
 ```
 Tilda turns the LiDAR scanner in your iPhone Pro into a fast, private 3D scanner. Scan a room, a whole floor or an object, then export in a few taps. Free, with no accounts, no ads and no tracking.
@@ -76,11 +76,6 @@ FREE AND PRIVATE
 - Scans stay on your iPhone. Tilda makes no network connections of its own.
 - Data leaves your phone only when you choose to export or share a file.
 
-TILDA PREMIUM (YOU DO NOT NEED IT)
-- What you get: a gold app icon and a blue background.
-- What else you get: nothing. Seriously, that's it.
-- It's a one-time purchase that supports development. Every scanning feature stays free, whether you buy it or not.
-
 REQUIREMENTS
 - An iPhone with a LiDAR scanner (Pro models, iPhone 12 Pro and later) running iOS 18 or later. Without LiDAR, Tilda explains that scanning is not available.
 - 3D photos need an iPhone 15 Pro or later Pro model.
@@ -128,15 +123,14 @@ brett@augiesrentals.ca. This email is also published on the support and privacy 
 ## Other fields
 
 - Version: 1.2 (build number is bumped by `scripts/archive.sh --bump`). 1.0 (build 2) was approved on 2026-11-25. 1.1 went live on 2026-12-24.
-- Price: Free, with one optional in-app purchase, Tilda Premium (see below).
-- What's New (v1.2, 523 characters):
+- Price: Free. Tilda Premium is on hold (see below).
+- What's New (v1.2, 377 characters):
 
 ```
 - Unfinished rooms: Tilda now looks for framed walls with no drywall yet, and shows them on the floor plan and in the 3D preview.
 - Beams and bulkheads: dropped beams, soffits and duct runs are found and added to the plan and the 3D model.
 - Ceiling height: measured to the underside of open joists, not the subfloor above them.
 - PLY export now works. It didn't before. Sorry.
-- Tilda Premium: pay once, get a gold icon and a blue background. That's all of it. Every feature stays free, and buying it supports development.
 ```
 
 - What's New (v1.0): `First release.`
@@ -152,6 +146,26 @@ brett@augiesrentals.ca. This email is also published on the support and privacy 
 ```
 
 ## In-app purchase: Tilda Premium
+
+**On hold (2026-12-30).** Apple requires a GST/HST number from Canadian sellers, and there isn't one yet. The purchase exists in App Store Connect as a draft. The code is compiled out: uncomment the two `PREMIUM` lines in `project.yml` to bring it back, then restore the text below, the purchase line in `docs/privacy.html` and the purchase row in `app-privacy.md` (both are in commit 541cd16).
+
+Description section:
+
+```
+TILDA PREMIUM (YOU DO NOT NEED IT)
+- What you get: a gold app icon and a blue background.
+- What else you get: nothing. Seriously, that's it.
+- It's a one-time purchase that supports development. Every scanning feature stays free, whether you buy it or not.
+```
+
+What's New line: `- Tilda Premium: pay once, get a gold icon and a blue background. That's all of it. Every feature stays free, and buying it supports development.`
+
+Review notes section:
+
+```
+IN-APP PURCHASE
+Tilda Premium (com.augie15.tilda.premium, non-consumable) is cosmetic: a gold app icon and a blue background, nothing else. No feature is locked behind it. Find it at Settings (gear, top right), Support Tilda, Tilda Premium; Restore purchase is on the same screen. After buying, both can be switched on or off there.
+```
 
 | Field | Value |
 |---|---|

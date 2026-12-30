@@ -8,7 +8,9 @@ struct TildaApp: App {
     @State private var analysis = AnalysisCoordinator()
     @State private var fixtures = FixtureCoordinator()
     @State private var splats = SplatCoordinator()
+    #if PREMIUM
     @State private var premium = PremiumStore()
+    #endif
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -64,8 +66,10 @@ struct TildaApp: App {
                 .environment(analysis)
                 .environment(fixtures)
                 .environment(splats)
+                #if PREMIUM
                 .environment(premium)
                 .task { premium.start() }
+                #endif
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { splats.appMovedToBackground() }
                 }

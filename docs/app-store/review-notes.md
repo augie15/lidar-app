@@ -13,12 +13,9 @@ None. Tilda has no accounts or login. Leave "Sign-in required" unchecked.
 ## Notes to paste
 
 ```
-Tilda is a free, private 3D scanning app: no accounts, ads or analytics. Everything runs on device; the app makes no network calls of its own.
+Tilda is a free, private 3D scanning app: no accounts, ads, analytics or in-app purchases. Everything runs on device; the app makes no network calls of its own.
 
-NEW IN 1.2: Tilda Premium (below), LiDAR detection of unfinished framed walls, beams and bulkheads in room scans, ceiling height to open joists, and a PLY export fix.
-
-IN-APP PURCHASE
-Tilda Premium (com.augie15.tilda.premium, non-consumable) is cosmetic: a gold app icon and a blue background, nothing else. No feature is locked behind it. Find it at Settings (gear, top right), Support Tilda, Tilda Premium; Restore purchase is on the same screen. After buying, both can be switched on or off there.
+NEW IN 1.2: LiDAR detection of unfinished framed walls, beams and bulkheads in room scans, ceiling height to open joists, and a PLY export fix.
 
 HARDWARE
 Scanning needs a LiDAR iPhone (iPhone 12 Pro or later Pro models). iPhone only. Without LiDAR the app opens and tapping a scan mode explains that LiDAR is needed; Home, Settings, feedback and saved scans still work. A demo video is available on request at brett@augiesrentals.ca.
@@ -51,7 +48,7 @@ OPEN-SOURCE CODE
 Two on-device libraries for 3D photos: msplat-ios (Apache-2.0, splat training, built from source) and MetalSplatter (MIT, splat viewing). Neither connects to the network. Licences: Settings, Open-source licences.
 
 EXPORT COMPLIANCE
-Only OS-provided encryption, no network connections of its own (Apple's StoreKit handles the purchase). ITSAppUsesNonExemptEncryption is NO.
+Only OS-provided encryption, no network connections. ITSAppUsesNonExemptEncryption is NO.
 
 PRIVACY
 Data Not Collected. Policy: https://augie15.github.io/lidar-app/privacy.html

@@ -1,3 +1,4 @@
+#if PREMIUM
 import Observation
 import StoreKit
 import UIKit
@@ -108,3 +109,4 @@ final class PremiumStore {
         usesGoldIcon = UIApplication.shared.alternateIconName == Self.iconName
     }
 }
+#endif

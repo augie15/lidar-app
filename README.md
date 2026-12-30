@@ -7,7 +7,7 @@ Scan a room, a whole floor or an object with your iPhone's LiDAR scanner and exp
 -->
 **App Store: coming soon.** Website: <https://augie15.github.io/lidar-app/>
 
-Tilda is free, private and runs entirely on your iPhone. There are no accounts, no ads, no tracking and no servers. The optional Tilda Premium purchase supports development and adds a gold icon and a blue background, and nothing else. It uses Apple frameworks plus two open-source libraries for 3D photos (msplat-ios and MetalSplatter), which also run entirely on the phone. Your scans leave the phone only when you choose to export or share them.
+Tilda is free, private and runs entirely on your iPhone. There are no accounts, no ads, no tracking and no servers. It uses Apple frameworks plus two open-source libraries for 3D photos (msplat-ios and MetalSplatter), which also run entirely on the phone. Your scans leave the phone only when you choose to export or share them.
 
 ## Features
 

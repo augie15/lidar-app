@@ -1,3 +1,4 @@
+#if PREMIUM
 import SwiftUI
 
 /// The whole of Tilda Premium: a gold icon and a blue background. The copy says so, plainly.
@@ -103,3 +104,4 @@ struct PremiumView: View {
         Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.textSecondary).textCase(nil)
     }
 }
+#endif
