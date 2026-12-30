@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.Key.capturePhotos) private var capturePhotos = true
     @AppStorage(AppSettings.Key.scanningTips) private var scanningTips = true
     @AppStorage(AppSettings.Key.photoDensity) private var density = AppSettings.PhotoDensity.standard.rawValue
+    @AppStorage(AppSettings.Key.findUnfinishedWalls) private var findUnfinishedWalls = true
     @AppStorage(AppSettings.Key.roomDetail) private var roomDetail = AppSettings.RoomDetail.simple.rawValue
     @AppStorage(AppSettings.Key.flashOnStart) private var flashOnStart = false
     @AppStorage(AppSettings.Key.units) private var units = AppSettings.Units.imperial.rawValue
@@ -66,6 +67,7 @@ struct SettingsView: View {
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .padding(.vertical, 4)
+                    Toggle("Find unfinished walls", isOn: $findUnfinishedWalls)
                     Picker("Wall thickness", selection: $wallThickness) {
                         if units == AppSettings.Units.metric.rawValue {
                             Text("10 cm").tag(0.10); Text("15 cm").tag(0.15); Text("20 cm").tag(0.20)
@@ -74,7 +76,7 @@ struct SettingsView: View {
                         }
                     }
                 } header: { header("Room") } footer: {
-                    Text("Used for estimated gross area. Interior walls are usually 4–5″, exterior walls 6–8″.")
+                    Text("Find unfinished walls uses LiDAR to add bare 2×4 framing, beams and bulkheads to the floor plan, and to measure up to open joists.\n\nWall thickness is used for estimated gross area. Interior walls are usually 4–5″, exterior walls 6–8″.")
                 }
                 .listRowBackground(Theme.card)
 
@@ -100,6 +102,22 @@ struct SettingsView: View {
                     .accessibilityElement(children: .combine)
                 } header: { header("Storage") }
                 .listRowBackground(Theme.card)
+
+                #if PREMIUM
+                Section {
+                    NavigationLink {
+                        PremiumView()
+                    } label: {
+                        HStack(spacing: 12) {
+                            TildaMark(gold: true).frame(width: 30, height: 30)
+                            Text("Tilda Premium").foregroundStyle(Theme.textPrimary)
+                        }
+                    }
+                } header: { header("Support Tilda") } footer: {
+                    Text("A gold icon and a blue background. Nothing else, honest.")
+                }
+                .listRowBackground(Theme.card)
+                #endif
 
                 Section {
                     NavigationLink {

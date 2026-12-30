@@ -23,6 +23,8 @@ final class RoomCaptureController: NSObject, ObservableObject, RoomCaptureViewDe
     private var stopped = false
     private(set) var recorder: FrameRecorder?
     private var poller: FramePoller?
+    /// LiDAR depth for finding unfinished walls (nil when turned off in Settings).
+    let wallCapture: UnfinishedWallCapture? = AppSettings.findUnfinishedWalls ? UnfinishedWallCapture() : nil
     private var recorderDone = false
 
     override init() { super.init() }
@@ -36,15 +38,17 @@ final class RoomCaptureController: NSObject, ObservableObject, RoomCaptureViewDe
         view.delegate = self
         view.captureSession.delegate = self
         view.captureSession.run(configuration: RoomCaptureSession.Configuration())
-        if AppSettings.capturePhotos {
-            let recorder = FrameRecorder()
-            let poller = FramePoller(session: view.captureSession.arSession, recorder: recorder)
+        let recorder = AppSettings.capturePhotos ? FrameRecorder() : nil
+        guard recorder != nil || wallCapture != nil else { return }
+        let poller = FramePoller(session: view.captureSession.arSession, recorder: recorder)
+        if let recorder {
             poller.onCount = { [weak self] in self?.onPhotoCount?($0) }
             if let coach { poller.onPose = { coach.ingest(transform: $0, time: $1, recorder: recorder) } }
-            poller.start()
-            self.recorder = recorder
-            self.poller = poller
         }
+        if let wallCapture { poller.onFrame = { wallCapture.consider($0) } }
+        poller.start()
+        self.recorder = recorder
+        self.poller = poller
     }
 
     // MARK: Whole-floor steps
@@ -143,6 +147,13 @@ final class RoomCaptureController: NSObject, ObservableObject, RoomCaptureViewDe
     }
 
     // MARK: RoomCaptureSessionDelegate
+
+    nonisolated func captureSession(_ session: RoomCaptureSession, didStartWith configuration: RoomCaptureSession.Configuration) {
+        Task { @MainActor in
+            guard self.wallCapture != nil, !self.stopped else { return }
+            UnfinishedWallCapture.enableDepth(on: session.arSession)
+        }
+    }
 
     nonisolated func captureSession(_ session: RoomCaptureSession, didProvide instruction: RoomCaptureSession.Instruction) {
         let text: String

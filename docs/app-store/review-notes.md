@@ -15,7 +15,7 @@ None. Tilda has no accounts or login. Leave "Sign-in required" unchecked.
 ```
 Tilda is a free, private 3D scanning app: no accounts, ads, analytics or in-app purchases. Everything runs on device; the app makes no network calls of its own.
 
-NEW IN 1.1: 3D photos (on-device Gaussian splats), scanning tips, a scan focus for summaries, better fixture finding, and iOS 18 support.
+NEW IN 1.2: LiDAR detection of unfinished framed walls, beams and bulkheads in room scans, ceiling height to open joists, and a PLY export fix.
 
 HARDWARE
 Scanning needs a LiDAR iPhone (iPhone 12 Pro or later Pro models). iPhone only. Without LiDAR the app opens and tapping a scan mode explains that LiDAR is needed; Home, Settings, feedback and saved scans still work. A demo video is available on request at brett@augiesrentals.ca.

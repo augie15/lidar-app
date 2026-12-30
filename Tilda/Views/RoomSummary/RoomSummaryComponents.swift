@@ -15,10 +15,10 @@ struct SummaryPalette {
     var separator: Color
     var isLight = false
 
-    static let dark = SummaryPalette(
+    static var dark: SummaryPalette { SummaryPalette(
         background: Theme.background, card: Theme.card, hero: Theme.featured, accent: Theme.accent,
         accentText: Theme.accentText, primary: Theme.textPrimary, secondary: Theme.textSecondary,
-        muted: Theme.textMuted, separator: Theme.separator)
+        muted: Theme.textMuted, separator: Theme.separator) }
 
     static let light = SummaryPalette(
         background: .white, card: Color(red: 0.96, green: 0.97, blue: 0.965),
@@ -28,7 +28,7 @@ struct SummaryPalette {
         separator: Color.black.opacity(0.12), isLight: true)
 }
 
-private struct PaletteKey: EnvironmentKey { static let defaultValue = SummaryPalette.dark }
+private struct PaletteKey: EnvironmentKey { static var defaultValue: SummaryPalette { .dark } }
 extension EnvironmentValues {
     var summaryPalette: SummaryPalette {
         get { self[PaletteKey.self] }
@@ -130,12 +130,15 @@ struct SummaryPlan: View {
     @Environment(\.summaryPalette) private var p
 
     private var fixtureKinds: [Fixture.Kind] { Fixture.Kind.allCases.filter { kind in fixtures.contains { $0.kind == kind } } }
+    private var hasUnfinished: Bool { !(plan.unfinishedWalls ?? []).isEmpty }
     private var accessibilitySummary: String {
         var s = "Floor plan with \(plan.walls.count) walls, \(plan.doors.count) doors and \(plan.windows.count) windows"
         let parts = fixtureKinds.map { kind in
             let n = fixtures.filter { $0.kind == kind }.count
             return "\(n) \(n == 1 ? kind.sentenceTitle : kind.sentencePluralTitle)"
         }
+        if let n = plan.unfinishedWalls?.count, n > 0 { s += ". \(n) of the walls \(n == 1 ? "is" : "are") unfinished" }
+        if let n = plan.bulkheads?.count, n > 0 { s += ". \(n) \(n == 1 ? "bulkhead" : "bulkheads") overhead" }
         if !parts.isEmpty { s += ". Marked: " + parts.joined(separator: ", ") }
         return s
     }
@@ -157,6 +160,8 @@ struct SummaryPlan: View {
                 legend(p.accent, "Door")
                 legend(p.accentText, "Window")
                 legend(p.muted, "Opening")
+                if hasUnfinished { legend(p.secondary, "Unfinished wall") }
+                if !(plan.bulkheads ?? []).isEmpty { legend(p.muted, "Bulkhead") }
                 ForEach(fixtureKinds, id: \.self) { FixtureLegendItem(kind: $0, light: p.isLight) }
             }
             .font(.caption)
@@ -204,6 +209,13 @@ struct SummaryPlan: View {
             ctx.stroke(line(s), with: .color(p.card), style: StrokeStyle(lineWidth: 5, lineCap: .butt))
             ctx.stroke(line(s), with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: dash.isEmpty ? .round : .butt, dash: dash))
         }
+        for w in plan.unfinishedWalls ?? [] { gap(w.segment, p.secondary, 3.5, dash: [2.5, 3]) }
+        for b in plan.bulkheads ?? [] {
+            var path = Path()
+            path.addLines(b.corners.map(pt))
+            path.closeSubpath()
+            ctx.stroke(path, with: .color(p.muted), style: StrokeStyle(lineWidth: 1, dash: [4, 2.5]))
+        }
         for s in plan.openings { gap(s, p.muted, 1.5, dash: [3, 3]) }
         for s in plan.windows { gap(s, p.accentText, 2) }
         for s in plan.doors { gap(s, p.accent, 3.5) }
@@ -245,7 +257,7 @@ struct SummaryRoomCard: View {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 14) {
                 GridRow {
                     fact("Perimeter", f.length(room.perimeter))
-                    fact("Ceiling", f.length(room.ceilingHeight))
+                    fact(room.openJoists == true ? "To joists" : "Ceiling", f.length(room.ceilingHeight))
                     fact("Wall area", f.area(room.wallArea))
                 }
                 if room.openFloorArea != nil || room.grossArea != nil {

@@ -6,6 +6,7 @@ enum AppSettings {
         static let capturePhotos = "capturePhotos"
         static let photoDensity = "photoDensity"
         static let scanningTips = "scanningTips"
+        static let findUnfinishedWalls = "findUnfinishedWalls"
         static let roomDetail = "roomDetail"
         static let colorMesh = "colorMesh"
         static let flashOnStart = "flashOnStart"
@@ -174,6 +175,8 @@ enum AppSettings {
     static var capturePhotos: Bool { defaults.object(forKey: Key.capturePhotos) as? Bool ?? true }
     /// Live reminders to change height and angle while scanning (default on).
     static var scanningTips: Bool { defaults.object(forKey: Key.scanningTips) as? Bool ?? true }
+    /// Look for bare framing that RoomPlan misses during room scans (default on).
+    static var findUnfinishedWalls: Bool { defaults.object(forKey: Key.findUnfinishedWalls) as? Bool ?? true }
     static var photoDensity: PhotoDensity { PhotoDensity(rawValue: defaults.string(forKey: Key.photoDensity) ?? "") ?? .standard }
     static var roomDetail: RoomDetail { RoomDetail(rawValue: defaults.string(forKey: Key.roomDetail) ?? "") ?? .simple }
     /// Paint the mesh with colors from the camera.

@@ -21,13 +21,13 @@ Written for the name in use, "Tilda: Room & Object Scanner". It avoids repeating
 ## Promotional text (170 characters max)
 
 ```
-New: turn a room scan into a photo-real 3D photo, made right on your iPhone. Plus scanning tips, smarter fixture finding and support for iOS 18.
+New: better scans of unfinished rooms. Tilda finds framed walls, beams and bulkheads, and measures ceilings to open joists. PLY export is fixed too.
 ```
-(144 characters, for 1.1). This field can be changed at any time without a new review.
+(148 characters, for 1.2). This field can be changed at any time without a new review.
 
 ## Description (4000 characters max)
 
-(3150 characters, for 1.1)
+(3152 characters)
 
 ```
 Tilda turns the LiDAR scanner in your iPhone Pro into a fast, private 3D scanner. Scan a room, a whole floor or an object, then export in a few taps. Free, with no accounts, no ads and no tracking.
@@ -72,7 +72,7 @@ SIRI, SHORTCUTS AND SPOTLIGHT
 - Find your scans in Spotlight search.
 
 FREE AND PRIVATE
-- No account, no ads, no in-app purchases, no analytics.
+- No account, no ads, no analytics. Every feature is free.
 - Scans stay on your iPhone. Tilda makes no network connections of its own.
 - Data leaves your phone only when you choose to export or share a file.
 
@@ -122,8 +122,17 @@ brett@augiesrentals.ca. This email is also published on the support and privacy 
 
 ## Other fields
 
-- Version: 1.1 (build number is bumped by `scripts/archive.sh --bump`). 1.0 (build 2) was approved on 2026-11-25.
-- Price: Free. No in-app purchases.
+- Version: 1.2 (build number is bumped by `scripts/archive.sh --bump`). 1.0 (build 2) was approved on 2026-11-25. 1.1 went live on 2026-12-24.
+- Price: Free. Tilda Premium is on hold (see below).
+- What's New (v1.2, 377 characters):
+
+```
+- Unfinished rooms: Tilda now looks for framed walls with no drywall yet, and shows them on the floor plan and in the 3D preview.
+- Beams and bulkheads: dropped beams, soffits and duct runs are found and added to the plan and the 3D model.
+- Ceiling height: measured to the underside of open joists, not the subfloor above them.
+- PLY export now works. It didn't before. Sorry.
+```
+
 - What's New (v1.0): `First release.`
 - What's New (v1.1, 578 characters):
 
@@ -135,4 +144,44 @@ brett@augiesrentals.ca. This email is also published on the support and privacy 
 - Now runs on iOS 18 and later.
 - Fixes and improvements.
 ```
+
+## In-app purchase: Tilda Premium
+
+**On hold (2026-12-30).** Apple requires a GST/HST number from Canadian sellers, and there isn't one yet. The purchase exists in App Store Connect as a draft. The code is compiled out: uncomment the two `PREMIUM` lines in `project.yml` to bring it back, then restore the text below, the purchase line in `docs/privacy.html` and the purchase row in `app-privacy.md` (both are in commit 541cd16).
+
+Description section:
+
+```
+TILDA PREMIUM (YOU DO NOT NEED IT)
+- What you get: a gold app icon and a blue background.
+- What else you get: nothing. Seriously, that's it.
+- It's a one-time purchase that supports development. Every scanning feature stays free, whether you buy it or not.
+```
+
+What's New line: `- Tilda Premium: pay once, get a gold icon and a blue background. That's all of it. Every feature stays free, and buying it supports development.`
+
+Review notes section:
+
+```
+IN-APP PURCHASE
+Tilda Premium (com.augie15.tilda.premium, non-consumable) is cosmetic: a gold app icon and a blue background, nothing else. No feature is locked behind it. Find it at Settings (gear, top right), Support Tilda, Tilda Premium; Restore purchase is on the same screen. After buying, both can be switched on or off there.
+```
+
+| Field | Value |
+|---|---|
+| Type | Non-Consumable |
+| Reference name | `Tilda Premium` |
+| Product ID | `com.augie15.tilda.premium` (must match `PremiumStore.productID`; can never be reused) |
+| Price | $4.99 |
+| Display name (30 max) | `Tilda Premium` |
+| Description (45 max) | `A gold icon and a blue background. That's it.` |
+| Family Sharing | Off |
+| Review screenshot | `docs/app-store/screenshots/premium-review.png` |
+
+Don't call it a donation anywhere: guideline 3.2.1 keeps in-app fundraising for approved nonprofits. "Supports development" is fine.
+
+Before it can be sold: Paid Apps agreement, bank and tax details in App Store Connect, Business. The first in-app purchase must be submitted together with an app version. The App Store Small Business Program (separate enrolment) lowers Apple's share from 30% to 15%.
+
+## Other listing files
+
 - Age rating: see `age-rating.md`. Privacy: see `app-privacy.md`.

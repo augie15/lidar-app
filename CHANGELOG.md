@@ -2,7 +2,19 @@
 
 All notable changes to Tilda are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.2.0] - Unreleased
+
+### Added
+- Unfinished walls: room scans now use LiDAR depth to find framed walls that RoomPlan misses, such as bare 2x4s or studs with drywall only on the far side. They are drawn as broken lines on the floor plan and as framing in the 3D preview and walkthrough, and count toward the perimeter. Exported models don't include them yet. Turn it off in Settings, Room.
+- Bulkheads: room scans use LiDAR depth to find dropped beams, soffits and duct runs below the ceiling. They are drawn as a dashed outline on the floor plan and as a box in the 3D model, walkthrough and USDZ export, and Ask knows their size and headroom. Uses the same setting as unfinished walls.
+
+### Fixed
+- Ceiling height in rooms with open joists is now measured to the underside of the joists, not to the subfloor between them. Walls in the 3D model stop there too.
+- Ceiling height and headroom are measured from the floor LiDAR saw, since RoomPlan's floor can be several centimetres off.
+- Beams that stand only a few centimetres out from a wall are found, and boards stored on wall racks are no longer taken for one.
+- PLY export of room, mesh and object scans. It always failed, because Model I/O writes one file per wall; it is now one file with everything in it.
+
+## [1.1.0] - 2026-12-24
 
 ### Added
 - Scan focus: on first open Tilda asks what you scan for (General, Renovation, Real estate, Interior design or Home inventory). Insights summaries and the order of facts follow it, and a card can be rewritten for a new focus. Change it in Settings.

@@ -31,6 +31,41 @@ enum RoomFactsBuilder {
         return facts
     }
 
+    /// Adds unfinished walls to the perimeter and gross area of the rooms they border. Wall area is left alone, because it
+    /// is used for paint and there is nothing to paint yet.
+    static func add(unfinished found: [UnfinishedWall], to facts: inout RoomFacts, rooms: [CapturedRoom]) {
+        let t = facts.wallThickness ?? AppSettings.wallThickness
+        for wall in found {
+            let mid = (wall.start + wall.end) / 2
+            for (i, room) in rooms.enumerated() where i < facts.rooms.count {
+                let ends = room.walls.compactMap { wallSegment($0, room: i) }.flatMap { [$0.a, $0.b] }
+                guard let first = ends.first else { continue }
+                let lo = ends.reduce(first, simd_min) - 0.3, hi = ends.reduce(first, simd_max) + 0.3
+                guard mid.x >= lo.x, mid.y >= lo.y, mid.x <= hi.x, mid.y <= hi.y else { continue }
+                facts.rooms[i].perimeter += wall.length
+                if let gross = facts.rooms[i].grossArea { facts.rooms[i].grossArea = gross + wall.length * t / 2 }
+            }
+            if let total = facts.totalGrossArea { facts.totalGrossArea = total + wall.length * t }
+        }
+    }
+
+    /// Uses the measured underside of open joists as the ceiling. RoomPlan's walls run up between the joists, some as far
+    /// as the subfloor.
+    static func setJoistHeight(_ height: Float, room i: Int, in facts: inout RoomFacts, rooms: [CapturedRoom]) {
+        guard i < facts.rooms.count, i < rooms.count, height > 1.5 else { return }
+        let room = rooms[i]
+        facts.rooms[i].ceilingHeight = height
+        facts.rooms[i].openJoists = true
+        let gross = room.walls.reduce(Float(0)) { $0 + $1.dimensions.x * min($1.dimensions.y, height) }
+        let cutouts = (room.doors + room.windows).reduce(Float(0)) { $0 + $1.dimensions.x * $1.dimensions.y }
+        facts.rooms[i].wallArea = max(0, gross - cutouts)
+    }
+
+    /// The room's floor outline in world x/z, or empty when unknown.
+    static func outline(of room: CapturedRoom) -> [SIMD2<Float>] {
+        floorPolygons(room).max { $0.count < $1.count } ?? wallLoop(room.walls)
+    }
+
     private static func wallSegment(_ wall: CapturedRoom.Surface, room: Int) -> RoomAreaGeometry.Wall? {
         let m = wall.transform
         let c = SIMD2<Float>(m.columns.3.x, m.columns.3.z)
@@ -103,7 +138,7 @@ enum RoomFactsBuilder {
         return min(floorArea, floorArea * raster.open / raster.floor)
     }
 
-    private static func floorHeight(_ room: CapturedRoom) -> Float {
+    static func floorHeight(_ room: CapturedRoom) -> Float {
         if let y = room.floors.map({ $0.transform.columns.3.y }).min() { return y }
         if let y = room.walls.map({ $0.transform.columns.3.y - $0.dimensions.y / 2 }).min() { return y }
         return 0
