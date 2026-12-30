@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(NavigationRouter.self) private var router
     @Environment(AnalysisCoordinator.self) private var analysis
     @Environment(FixtureCoordinator.self) private var fixtures
+    @Environment(PremiumStore.self) private var premium
     @AppStorage("aiAutoAnalyze") private var autoAnalyze = true
     @State private var query = ""
     @State private var activeKind: ScanKind?
@@ -79,7 +80,7 @@ struct HomeView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            TildaMark().frame(width: 52, height: 52)
+            TildaMark(gold: premium.usesGoldIcon).frame(width: 52, height: 52)
             Text("Tilda")
                 .font(.largeTitle.weight(.bold))
                 .foregroundStyle(Theme.textPrimary)

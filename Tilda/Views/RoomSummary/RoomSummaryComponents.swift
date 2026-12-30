@@ -15,10 +15,10 @@ struct SummaryPalette {
     var separator: Color
     var isLight = false
 
-    static let dark = SummaryPalette(
+    static var dark: SummaryPalette { SummaryPalette(
         background: Theme.background, card: Theme.card, hero: Theme.featured, accent: Theme.accent,
         accentText: Theme.accentText, primary: Theme.textPrimary, secondary: Theme.textSecondary,
-        muted: Theme.textMuted, separator: Theme.separator)
+        muted: Theme.textMuted, separator: Theme.separator) }
 
     static let light = SummaryPalette(
         background: .white, card: Color(red: 0.96, green: 0.97, blue: 0.965),
@@ -28,7 +28,7 @@ struct SummaryPalette {
         separator: Color.black.opacity(0.12), isLight: true)
 }
 
-private struct PaletteKey: EnvironmentKey { static let defaultValue = SummaryPalette.dark }
+private struct PaletteKey: EnvironmentKey { static var defaultValue: SummaryPalette { .dark } }
 extension EnvironmentValues {
     var summaryPalette: SummaryPalette {
         get { self[PaletteKey.self] }

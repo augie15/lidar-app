@@ -3,7 +3,7 @@
 **Tilda = The Instant LiDAR Digitizing App.** A free iPhone app (built and tested on an iPhone 17 Pro Max) that scans rooms, objects and spaces with LiDAR and exports them in a few taps.
 
 ## Principles
-- **Completely free.** Apple frameworks (RoomPlan, RealityKit Object Capture, ARKit, ModelIO, SceneKit, QuickLook, Vision, Foundation Models and App Intents) plus two on-device open-source libraries for Gaussian splats: msplat-ios (Apache-2.0, vendored and built from source in `Vendor/Msplat`) and MetalSplatter (MIT). No accounts, no servers, no ads, no networking, no in-app purchases.
+- **Every feature is free.** The one in-app purchase, Tilda Premium, is a gold icon and a blue background that supports development. Apple frameworks (RoomPlan, RealityKit Object Capture, ARKit, ModelIO, SceneKit, QuickLook, Vision, Foundation Models and App Intents) plus two on-device open-source libraries for Gaussian splats: msplat-ios (Apache-2.0, vendored and built from source in `Vendor/Msplat`) and MetalSplatter (MIT). No accounts, no servers, no ads, no networking of its own.
 - **On-device and private.** Scans never leave the phone unless you export or share them. The app makes no network calls.
 - **Simple.** One home screen with three scan buttons and a list of saved scans.
 
@@ -51,5 +51,5 @@
 - OBJ, STL and PLY exports may drop textures. USDZ keeps them.
 - `UIRequiredDeviceCapabilities` can't require LiDAR, so non-LiDAR devices can install the app. Every scan path is gated and shows a message instead.
 - Apple Intelligence features depend on device support and are optional.
-- Distribution: a paid Apple Developer account means installs from Xcode don't expire after 7 days, and TestFlight and the App Store are both available. The app stays free to users.
+- Distribution: a paid Apple Developer account means installs from Xcode don't expire after 7 days, and TestFlight and the App Store are both available. Every feature stays free to users.
 - The repo is public and licensed all rights reserved. Keep signing details and secrets out of tracked files.

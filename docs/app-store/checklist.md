@@ -1,6 +1,23 @@
 # Submission checklist
 
-Last updated: 2026-11-23. Status: **version 1.0 (build 2) submitted to App Review on 2026-11-23**, Waiting for Review.
+## Version 1.2 (build 6): Tilda Premium and scan fixes
+
+1.1 went live on 2026-12-24.
+
+- [x] Listing text, review notes and purchase details written (`metadata.md`, `review-notes.md`).
+- [ ] Owner: finish the Paid Apps agreement (App Store Connect, Business). On 2026-12-30 it was "Pending User Info": bank details processing (up to 24 hours) and Canadian GST/HST Form 506 missing. Premium can't be sold until it is Active.
+- [ ] Optional, owner: enrol in the App Store Small Business Program (15% instead of 30%).
+- [x] Create the in-app purchase `com.augie15.tilda.premium` as in `metadata.md`, with the review screenshot. US$4.99 base price (CA$6.99), 174 countries like the app.
+- [x] Create version 1.2 and paste What's New, promotional text, description and review notes.
+- [ ] Merge to `main` first, so the live privacy page mentions the purchase.
+- [ ] Upload with `scripts/archive.sh --upload` (build 6 is already set, so no `--bump`).
+- [ ] TestFlight on the phone: buy Premium (sandbox, no charge), switch both looks on and off, Restore purchase, export a PLY.
+- [ ] On the version page, add Tilda Premium under In-App Purchases. The first purchase must go to review with a version.
+- [ ] Submit, then tag `v1.2.0` and date the CHANGELOG entry.
+
+## Version 1.0 record
+
+2026-11-23: **version 1.0 (build 2) submitted to App Review on 2026-11-23**, Waiting for Review.
 Available in 174 countries (China mainland excluded, see section 6), Free, releases automatically after approval.
 
 Legend: **[x] done in the repo**, **[ ] owner only** (needs you in App Store Connect, GitHub or on a device), **[~] decide**.

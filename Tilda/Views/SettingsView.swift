@@ -105,6 +105,20 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink {
+                        PremiumView()
+                    } label: {
+                        HStack(spacing: 12) {
+                            TildaMark(gold: true).frame(width: 30, height: 30)
+                            Text("Tilda Premium").foregroundStyle(Theme.textPrimary)
+                        }
+                    }
+                } header: { header("Support Tilda") } footer: {
+                    Text("A gold icon and a blue background. Nothing else, honest.")
+                }
+                .listRowBackground(Theme.card)
+
+                Section {
+                    NavigationLink {
                         FeedbackView()
                     } label: {
                         Label("Send feedback", systemImage: "bubble.left.and.text.bubble.right")
